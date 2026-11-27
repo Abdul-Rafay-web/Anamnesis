@@ -65,6 +65,7 @@ from anamnesis.nlp.pending import (
 from anamnesis.nlp.redact import SessionPhiRedactor
 from anamnesis.nlp.rerank import BatchedCrossEncoderReranker
 from anamnesis.nlp.retrieve import HybridRetrieverProtocol
+from anamnesis.nlp.services import detect_clinician_service_boundary
 from anamnesis.observability.metrics import CARDS_TOTAL, NLP_STEP_SECONDS
 from anamnesis.security.crypto import EnvelopeCipher
 from anamnesis.streaming.consumer import HydratedSegment, ProcessorOutput
@@ -614,6 +615,40 @@ class FastClinicalNlpProcessor:
                     },
                 )
             )
+
+        # 3. Phase 6 Clinician-Turn-Gated Service Boundary Proposals (Safeguard #1)
+        effective_role_str = state.speaker_roles.get(str(segment.speaker), segment.role)
+        if effective_role_str == SpeakerRole.CLINICIAN.value:
+            prev_txt = state.recent_segments[-1].text_redacted if state.recent_segments else ""
+            running_cpt = (
+                str(state.running_services[-1].get("cpt_code")) if state.running_services else None
+            )
+            from anamnesis.domain.enums import Discipline
+
+            svc_proposals = detect_clinician_service_boundary(
+                speaker_role=SpeakerRole.CLINICIAN,
+                discipline=Discipline.PT,
+                segment_id=str(segment.segment_id),
+                segment_start_ms=segment.start_ms,
+                text=nlp_out.redacted_text,
+                previous_text=prev_txt,
+                running_cpt_code=running_cpt,
+            )
+            for s_idx, s_prop in enumerate(svc_proposals):
+                outbox_events.append(
+                    (
+                        f"svc_prop:{segment.seq}:{s_idx}",
+                        {
+                            "type": f"service.{s_prop.kind}",
+                            "cpt_code": s_prop.cpt_code,
+                            "label": s_prop.label,
+                            "is_timed": s_prop.is_timed,
+                            "timestamp_ms": s_prop.timestamp_ms,
+                            "evidence_segment_id": s_prop.evidence_segment_id,
+                            "evidence_quote": s_prop.evidence_quote,
+                        },
+                    )
+                )
 
         final_state = SessionStateSnapshot(
             session_id=nlp_out.updated_state.session_id,

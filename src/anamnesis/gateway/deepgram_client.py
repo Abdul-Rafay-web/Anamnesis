@@ -297,7 +297,7 @@ class DeepgramStreamingSession:
                 text_msg = raw_msg.decode("utf-8") if isinstance(raw_msg, bytes) else raw_msg
                 payload = json.loads(text_msg)
                 if isinstance(payload, dict):
-                    await self._on_event(payload, bound_offset_ms)
+                    await asyncio.shield(self._on_event(payload, bound_offset_ms))
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -328,9 +328,9 @@ class DeepgramStreamingSession:
             with contextlib.suppress(Exception):
                 await ws.close()
         if reader is not None and reader is not asyncio.current_task():
-            # Give reader up to 50ms to process any frames queued right before socket close
+            # `ws.close()` already closed the stream; let any in-flight turn persistence finish
             with contextlib.suppress(Exception):
-                await asyncio.wait([reader], timeout=0.05)
+                await asyncio.wait([reader], timeout=0.5)
             if not reader.done():
                 reader.cancel()
                 with contextlib.suppress(asyncio.CancelledError, Exception):

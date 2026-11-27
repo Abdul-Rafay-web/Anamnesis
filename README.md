@@ -11,8 +11,8 @@ During an outpatient physical, occupational, or speech therapy visit, a clinicia
 | Process | Role | Scaling Profile |
 | :--- | :--- | :--- |
 | **`gateway`** | Holds clinician & Deepgram Nova-3 Medical WebSockets (`TCP_NODELAY`, first-frame JSON auth), monotonic byte clock, 10s ring-buffer replay, Roman-Urdu homophone guard, speaker turn builder, and numbered session outbox (`last_seen_seq`). | Horizontal (connection-affined) |
-| **`nlp_worker`** | Consumes 16 sharded Redis Streams under atomic Lua monotonic fencing leases (`XAUTOCLAIM` crash recovery, `XPENDING > 200` quiet-mode backpressure); runs session-consistent HMAC PHI redaction, fast clinical/conversational NER, clause-aware `ConText`, `PendingQuestions`, and 2-turn self-corrections off the event loop. | Sharded CPU-pinned workers |
-| **`api`** | Stateless FastAPI REST service: Argon2id/JWT rotating auth with reuse-detection family revocation, AES-256-GCM + AAD envelope encryption, Redis `Idempotency-Key` guard, RFC 9457 Problem Details, session lifecycle, and sub-15ms GIN `tsvector` code search. | Horizontal stateless |
+| **`nlp_worker`** | Consumes 16 sharded Redis Streams under atomic Lua monotonic fencing leases (`XAUTOCLAIM` crash recovery, `XPENDING > 200` quiet-mode backpressure); runs session-consistent HMAC PHI redaction, clinical NER, clause-aware `ConText`, `PendingQuestions`, 2-turn self-corrections, two-tier SapBERT concept linking, hybrid `pgvector` HNSW + GIN `tsvector` RRF retrieval, hierarchy boost, temperature-scaled calibration, non-blocking 800ms stability min-heap, and clinician-gated therapy service detection. | Sharded CPU-pinned workers |
+| **`api`** | Stateless FastAPI REST service: Argon2id/JWT rotating auth with reuse-detection family revocation, AES-256-GCM + AAD envelope encryption, Redis `Idempotency-Key` guard, RFC 9457 Problem Details, session & suggestion lifecycle, GiST non-overlapping therapy service ledger, pause-subtracted CMS 8-Minute & AMA Midpoint billing engine, NCCI PTP conflict checks, and SHA-256 claim time-capsules. | Horizontal stateless |
 | **`jobs`** | Isolated background worker pool for post-visit constrained coding audit, calibration refits, and archive tasks. | Bounded async pool |
 
 ---
@@ -36,10 +36,11 @@ podman compose up -d   # or: docker compose up -d
 # 2. Install locked Python 3.12+ environment
 uv sync
 
-# 3. Run Alembic migrations & seed public-domain ICD-10-CM + clean therapy CPT catalogs
+# 3. Run Alembic migrations & seed public-domain ICD-10-CM + clean therapy CPT catalogs + embeddings
 uv run alembic upgrade head
 uv run python -m scripts.load_icd10
 uv run python -m scripts.load_cpt_labels
+uv run python -m scripts.build_embeddings
 
 # 4. Run linter, strict static typing, unit/integration tests & evaluation suites
 uv run ruff check .

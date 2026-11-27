@@ -1,0 +1,76 @@
+# Canonical table-driven test cases for CMS 8-Minute Rule vs AMA Midpoint Rule
+# Covers all LLD v2.0 Section 9 worked examples, pause subtractions, and untimed evals.
+
+cases:
+  - id: lld_worked_01_28min_mixed
+    description: "97110 (15m) + 97530 (8m) + 97140 (5m) = 28m -> 2 units under both CMS and AMA"
+    minute_policy: floor_whole_minutes
+    services:
+      - { cpt_code: "97110", is_timed: true, start_ms: 0, end_ms: 900000 }
+      - { cpt_code: "97530", is_timed: true, start_ms: 900000, end_ms: 1380000 }
+      - { cpt_code: "97140", is_timed: true, start_ms: 1380000, end_ms: 1680000 }
+    pauses: []
+    expected_cms: { "97110": 1, "97530": 1 }
+    expected_ama: { "97110": 1, "97530": 1 }
+
+  - id: lld_worked_02_40min_cms_vs_ama_divergence
+    description: "97110 (30m) + 97140 (6m) + 97530 (4m) = 40m -> CMS combines leftovers for 3 units; AMA gives 2!"
+    minute_policy: floor_whole_minutes
+    services:
+      - { cpt_code: "97110", is_timed: true, start_ms: 0, end_ms: 1800000 }
+      - { cpt_code: "97140", is_timed: true, start_ms: 1800000, end_ms: 2160000 }
+      - { cpt_code: "97530", is_timed: true, start_ms: 2160000, end_ms: 2400000 }
+    pauses: []
+    expected_cms: { "97110": 2, "97140": 1 }
+    expected_ama: { "97110": 2 }
+
+  - id: lld_worked_03_three_way_10min_tie
+    description: "97110 (10m) + 97140 (10m) + 97530 (10m) = 30m -> CMS 2 units (deterministic code tie-break); AMA 3 units!"
+    minute_policy: floor_whole_minutes
+    services:
+      - { cpt_code: "97110", is_timed: true, start_ms: 0, end_ms: 600000 }
+      - { cpt_code: "97140", is_timed: true, start_ms: 600000, end_ms: 1200000 }
+      - { cpt_code: "97530", is_timed: true, start_ms: 1200000, end_ms: 1800000 }
+    pauses: []
+    expected_cms: { "97110": 1, "97140": 1 }
+    expected_ama: { "97110": 1, "97140": 1, "97530": 1 }
+
+  - id: lld_worked_04_under_8min_zero_units
+    description: "97112 (7m) -> 0 units under both CMS and AMA"
+    minute_policy: floor_whole_minutes
+    services:
+      - { cpt_code: "97112", is_timed: true, start_ms: 0, end_ms: 420000 }
+    pauses: []
+    expected_cms: {}
+    expected_ama: {}
+
+  - id: lld_worked_05_38min_three_units_boundary
+    description: "97110 (38m) -> 3 units (38m hits exact 38..52m 3-unit threshold)"
+    minute_policy: floor_whole_minutes
+    services:
+      - { cpt_code: "97110", is_timed: true, start_ms: 0, end_ms: 2280000 }
+    pauses: []
+    expected_cms: { "97110": 3 }
+    expected_ama: { "97110": 3 }
+
+  - id: overlapping_pauses_and_split_segments_summed
+    description: "Two 97110 segments (12m + 14m = 26m gross) minus overlapping 4m pause -> 22m -> 1 unit; plus untimed 97162 eval -> 1 unit"
+    minute_policy: floor_whole_minutes
+    services:
+      - { cpt_code: "97162", is_timed: false, start_ms: 0, end_ms: 60000 }
+      - { cpt_code: "97110", is_timed: true, start_ms: 60000, end_ms: 780000 }
+      - { cpt_code: "97110", is_timed: true, start_ms: 840000, end_ms: 1680000 }
+    pauses:
+      - { start_ms: 300000, end_ms: 480000 }
+      - { start_ms: 420000, end_ms: 540000 }
+    expected_cms: { "97162": 1, "97110": 1 }
+    expected_ama: { "97162": 1, "97110": 1 }
+
+  - id: round_half_up_policy_7m35s_reaches_8min
+    description: "7m 35s (455,000 ms) yields 0 units under floor_whole_minutes, 1 unit under round_half_up"
+    minute_policy: round_half_up
+    services:
+      - { cpt_code: "97140", is_timed: true, start_ms: 0, end_ms: 455000 }
+    pauses: []
+    expected_cms: { "97140": 1 }
+    expected_ama: { "97140": 1 }

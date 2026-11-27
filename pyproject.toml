@@ -18,11 +18,15 @@ dependencies = [
     "pydantic>=2.10.0",
     "pydantic-settings>=2.6.0",
     "pyjwt>=2.15.1",
+    "pyyaml>=6.0.0",
     "redis[hiredis]>=5.2.0",
     "sqlalchemy[asyncio]>=2.0.36",
     "structlog>=24.4.0",
     "uvicorn[standard]>=0.32.0",
 ]
+
+[project.scripts]
+anamnesis = "anamnesis.cli:main"
 
 [tool.ruff]
 line-length = 100
@@ -42,7 +46,7 @@ strict = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pgvector.*", "asyncpg.*"]
+module = ["pgvector.*", "asyncpg.*", "yaml.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -63,6 +67,7 @@ packages = ["src/anamnesis"]
 [dependency-groups]
 dev = [
     "httpx>=0.28.0",
+    "hypothesis>=6.170.22",
     "mypy>=1.13.0",
     "pre-commit>=4.0.0",
     "pytest>=8.3.0",

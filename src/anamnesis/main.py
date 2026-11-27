@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from anamnesis import __version__
 from anamnesis.api.middleware import RequestContextMiddleware
 from anamnesis.api.problem import register_problem_handlers
-from anamnesis.api.routers import auth, codes, health, sessions, suggestions
+from anamnesis.api.routers import auth, billing, codes, health, sessions, suggestions
 from anamnesis.config import Settings, get_settings
 from anamnesis.db.redis import AsyncRedisLike, create_redis_client
 from anamnesis.db.session import create_job_engine, create_oltp_engine
@@ -128,6 +128,7 @@ def create_app(
     app.include_router(auth.router)
     app.include_router(sessions.router)
     app.include_router(suggestions.router)
+    app.include_router(billing.router)
     app.include_router(codes.router)
     app.include_router(gateway_server.router)
     return app

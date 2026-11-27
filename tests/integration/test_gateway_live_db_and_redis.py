@@ -151,7 +151,9 @@ async def test_gateway_persists_encrypted_segments_to_postgres_and_redis_stream(
     redis_client: Any = create_redis_client(settings)
     try:
         shard_key = stream_for_session(session_id, settings.redis.shard_count)
-        entries: list[tuple[Any, dict[Any, Any]]] = await redis_client.xrange(shard_key, count=50)
+        entries: list[tuple[Any, dict[Any, Any]]] = list(
+            reversed(await redis_client.xrevrange(shard_key, count=200))
+        )
         target_str = str(session_id)
         matching = [
             fields
