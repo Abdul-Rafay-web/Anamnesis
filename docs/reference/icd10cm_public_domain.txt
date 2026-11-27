@@ -1,0 +1,622 @@
+# Public-Domain CMS/CDC ICD-10-CM Starter Set (FORMAT: CODE | DESCRIPTION)
+CPT (109)   format: CODE | GROUP | DESCRIPTION
+10060 | Integumentary system | Incision and drainage of abscess (eg, carbuncle, suppurative hidradenitis, cutaneous or subcutaneous abscess, cyst, furuncle, or paronychia); simple or single
+11042 |  | Debridement, Subcutaneous Tissue
+12001 | Integumentary system | Simple repair of superficial wounds of scalp, neck, axillae, external genitalia, trunk and/or extremities (including hands and feet); 2.5 cm or less
+17000 |  | Destruction of Benign/Premalignant Lesion, First
+20610 | Musculoskeletal System | Arthrocentesis, aspiration and/or injection; major joint or bursa (eg, shoulder, hip, knee joint, subacromial bursa)
+29125 | Musculoskeletal System | Application of short arm splint (forearm to hand); static
+29881 |  | Knee Arthroscopy with Meniscectomy
+36415 |  | Venipuncture, Routine Blood Draw
+43235 | Digestive System | Upper gastrointestinal endoscopy including esophagus, stomach, and either the duodenum and/or jejunum as appropriate; diagnostic, with or without collection of specimen(s) by brushing or washing (separate procedure)
+43239 |  | Upper GI Endoscopy with Biopsy
+45378 |  | Colonoscopy, Diagnostic
+45380 |  | Colonoscopy with Biopsy
+58100 |  | Endometrial Biopsy
+59400 |  | Routine Obstetric Care, Vaginal Delivery
+62323 | Nervous System | lnjection(s), of diagnostic or therapeutic substance(s) (eg, anesthetic, antispasmodic, opioid, steroid, other solution), not including neurolytic substances, including needle or catheter placement, interlaminar epidural or subarachnoid, lumbar or sacral (caudal); with imaging guidance (ie, fluoroscopy or CT)
+64483 |  | Epidural Steroid Injection, Lumbar/Sacral
+66984 | Eye and Ocular Adnexa | Extracapsular cataract removal with insertion of intraocular lens prosthesis (1 stage procedure), manual or mechanical technique (eg, irrigation and aspiration or phacoemulsification)
+69210 |  | Removal of Impacted Cerumen
+70450 | Radiology | Computed tomography, head or brain; without contrast material
+70551 |  | MRI Brain without Contrast
+71046 | Radiology | Radiologic examination, chest; 2 views
+72100 | Radiology | Radiologic examination, spine, lumbosacral; 2 or 3 views
+72148 | Radiology | Magnetic resonance (eg, proton) imaging, spinal canal and contents, lumbar; without contrast material
+73030 | Radiology | Radiologic examination, shoulder; complete, minimum of 2 views
+73630 | Radiology | Radiologic examination, foot; complete, minimum of 3 views
+73721 |  | MRI Lower Extremity Joint without Contrast
+74177 | Radiology | Computed tomography, abdomen and pelvis; with contrast material(s)
+76700 | Radiology | Ultrasound, abdominal, real time with image documentation; complete
+76805 | Radiology | Ultrasound, pregnant uterus, real time with image documentation, fetal and maternal evaluation, after first trimester (> or = 14 weeks 0 days), transabdominal approach; single or first gestation
+80048 | Pathology and Laboratory | Basic metabolic panel (Calcium, total) This panel must include the following: Calcium, total (82310), Carbon dioxide (82374), Chloride (82435), Creatinine (82565), Glucose (82947), Potassium (84132), Sodium (84295), Urea nitrogen (BUN) (84520)
+80053 | Pathology and Laboratory | Comprehensive metabolic panel This panel must include the following: Albumin (82040), Bilirubin, total (82247), Calcium, total (82310), Carbon dioxide (bicarbonate) (82374), Chloride (82435), Creatinine (82565), Glucose (82947), Phosphatase, alkaline (84075), Potassium (84132), Protein, total (84155), Sodium (84295), Transferase, alanine amino (ALT) (SGPT) (84460), Transferase, aspartate amino (AST) (SGOT) (84450), Urea nitrogen (BUN) (84520)
+80061 | Pathology and Laboratory | Lipid panel This panel must include the following: Cholesterol, serum, total (82465), Lipoprotein, direct measurement, high density cholesterol (HDL cholesterol) (83718), Triglycerides (84478)
+81000 | Pathology and Laboratory | Urinalysis, by dip stick or tablet reagent for bilirubin, glucose, hemoglobin, ketones, leukocytes, nitrite, pH, protein, specific gravity, urobilinogen, any number of these constituents; non-automated, with microscopy
+81001 | Pathology and Laboratory | Urinalysis, by dip stick or tablet reagent for bilirubin, glucose, hemoglobin, ketones, leukocytes, nitrite, pH, protein, specific gravity, urobilinogen, any number of these constituents; automated, with microscopy
+82947 | Pathology and Laboratory | Glucose; quantitative, blood (except reagent strip)
+83036 | Pathology and Laboratory | Hemoglobin; glycosylated (A1C)
+84443 | Pathology and Laboratory | Thyroid stimulating hormone (TSH)
+84450 | Pathology and Laboratory | Transferase; aspartate amino (AST) (SGOT)
+85025 | Pathology and Laboratory | Blood count; complete (CBC), automated (Hgb, Hct, RBC, WBC and platelet count) and automated differential WBC count
+85027 | Pathology and Laboratory | Blood count; complete (CBC), automated (Hgb, Hct, RBC, WBC and platelet count)
+86140 | Pathology and Laboratory | C-reactive protein;
+87086 |  | Urine Culture
+87804 |  | Rapid Influenza Test
+87880 |  | Rapid Strep Test
+90471 |  | Immunization Administration
+90791 |  | Psychiatric Diagnostic Evaluation
+90834 |  | Psychotherapy, 45 Minutes
+90837 |  | Psychotherapy, 60 Minutes
+92014 |  | Eye Exam, Established Patient, Comprehensive
+92507 |  | Speech / Language Treatment - Individual
+92526 |  | Swallowing / Oral Function Treatment
+92552 |  | Pure Tone Audiometry
+93000 | Medicine | Electrocardiogram, routine ECG with at least 12 leads; with interpretation and report
+93306 | Medicine | Echocardiography, transthoracic, real-time with image documentation (2D), includes M-mode recording, when performed, complete, with spectral Doppler echocardiography, and with color flow Doppler echocardiography
+94010 |  | Spirometry
+94640 |  | Nebulizer Treatment
+95806 | Medicine | Sleep study, unattended, simultaneous recording of, heart rate, oxygen saturation, respiratory airflow, and respiratory effort (eg, thoracoabdominal movement)
+95810 |  | Polysomnography, Attended, In-Lab
+95910 | Medicine | Nerve conduction studies; 7-8 studies
+96372 |  | Therapeutic / Prophylactic Injection
+97010 |  | Hot / Cold Packs
+97012 |  | Mechanical Traction
+97014 |  | Electrical Stimulation - Unattended
+97032 |  | Electrical Stimulation - Attended (Manual)
+97035 |  | Ultrasound
+97110 | Medicine | Therapeutic procedure, 1 or more areas, each 15 minutes; therapeutic exercises to develop strength and endurance, range of motion and flexibility
+97112 |  | Neuromuscular Reeducation
+97113 |  | Aquatic Therapy
+97116 |  | Gait Training
+97124 |  | Massage
+97129 |  | Therapeutic Intervention - Cognitive Function (Initial 15 min)
+97130 |  | Therapeutic Intervention - Cognitive Function (Each Add'l 15 min)
+97140 | Medicine | Manual therapy techniques (eg, mobilization/ manipulation, manual lymphatic drainage, manual traction), 1 or more regions, each 15 minutes
+97150 |  | Therapeutic Procedure - Group
+97161 |  | PT Evaluation - Low Complexity
+97164 |  | PT Re-Evaluation
+97165 |  | OT Evaluation - Low Complexity
+97168 |  | OT Re-Evaluation
+97530 |  | Therapeutic Activities
+97533 |  | Sensory Integrative Techniques
+97535 |  | Self-Care / Home Management Training
+97537 |  | Community / Work Reintegration Training
+97542 |  | Wheelchair Management Training
+97545 |  | Work Hardening / Conditioning - Initial 2 Hours
+97546 |  | Work Hardening - Each Add'l Hour
+97550 |  | Caregiver Training - First 30 Min
+97551 |  | Caregiver Training - Each Add'l 30 Min
+97552 |  | Caregiver Training - Group
+97750 |  | Physical Performance Test / Measurement
+97755 |  | Assistive Technology Assessment
+97760 |  | Orthotic Management - Initial
+97761 |  | Prosthetic Training - Initial
+97763 |  | Orthotic / Prosthetic Management - Subsequent
+97810 |  | Acupuncture - Initial 15 min (No E-Stim)
+99202 | Evaluation and Management | Office or other outpatient visit for the evaluation and management of a new patient, which requires these 3 key components: An expanded problem focused history; An expanded problem focused examination; Straightforward medical decision making. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are of low to moderate severity. Physicians typically spend 20 minutes face-to-face with the patient and/or family.
+99203 | Evaluation and Management | Office or other outpatient visit for the evaluation and management of a new patient, which requires these 3 key components: A detailed history; A detailed examination; Medical decision making of low complexity. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are of moderate severity. Physicians typically spend 30 minutes face-to-face with the patient and/or family.
+99204 | Evaluation and Management | Office or other outpatient visit for the evaluation and management of a new patient, which requires these 3 key components: A comprehensive history; A comprehensive examination; Medical decision making of moderate complexity. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are of moderate to high severity. Physicians typically spend 45 minutes face-to-face with the patient and/or family.
+99205 | Evaluation and Management | Office or other outpatient visit for the evaluation and management of a new patient, which requires these 3 key components: A comprehensive history; A comprehensive examination; Medical decision making of high complexity. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are of moderate to high severity. Physicians typically spend 60 minutes face-to-face with the patient and/or family.
+99211 | Evaluation and Management | Office or other outpatient visit for the evaluation and management of an established patient, that may not require the presence of a physician. Usually, the presenting problem(s) are minimal. Typically, 5 minutes are spent performing or supervising these services.
+99212 | Evaluation and Management | Office or other outpatient visit for the evaluation and management of an established patient, which requires at least 2 of these 3 key components: A problem focused history; A problem focused examination; Straightforward medical decision making. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are self limited or minor. Physicians typically spend 10 minutes face-to-face with the patient and/or family.
+99213 | Evaluation and Management | Office or other outpatient visit for the evaluation and management of an established patient, which requires at least 2 of these 3 key components: An expanded problem focused history; An expanded problem focused examination; Medical decision making of low complexity. Counseling and coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are of low to moderate severity. Physicians typically spend 15 minutes face-to-face with the patient and/or family.
+99214 | Evaluation and Management | Office or other outpatient visit for the evaluation and management of an established patient, which requires at least 2 of these 3 key components: A detailed history; A detailed examination; Medical decision making of moderate complexity. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are of moderate to high severity. Physicians typically spend 25 minutes face-to-face with the patient and/or family.
+99215 | Evaluation and Management | Office or other outpatient visit for the evaluation and management of an established patient, which requires at least 2 of these 3 key components: A comprehensive history; A comprehensive examination; Medical decision making of high complexity. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are of moderate to high severity. Physicians typically spend 40 minutes face-to-face with the patient and/or family.
+99281 | Evaluation and Management | Emergency department visit for the evaluation and management of a patient, which requires these 3 key components: A problem focused history; A problem focused examination; and Straightforward medical decision making. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are self limited or minor.
+99282 | Evaluation and Management | Emergency department visit for the evaluation and management of a patient, which requires these 3 key components: An expanded problem focused history; An expanded problem focused examination; and Medical decision making of low complexity. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are of low to moderate severity.
+99283 | Evaluation and Management | Emergency department visit for the evaluation and management of a patient, which requires these 3 key components: An expanded problem focused history; An expanded problem focused examination; and Medical decision making of moderate complexity. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are of moderate severity.
+99284 | Evaluation and Management | Emergency department visit for the evaluation and management of a patient, which requires these 3 key components: A detailed history; A detailed examination; and Medical decision making of moderate complexity. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are of high severity, and require urgent evaluation by the physician but do not pose an immediate significant threat to life or physiologic function.
+99285 | Evaluation and Management | Emergency department visit for the evaluation and management of a patient, which requires these 3 key components within the constraints imposed by the urgency of the patient's clinical condition and/or mental status: A comprehensive history; A comprehensive examination; and Medical decision making of high complexity. Counseling and/or coordination of care with other providers or agencies are provided consistent with the nature of the problem(s) and the patient's and/or family's needs. Usually, the presenting problem(s) are of high severity and pose an immediate significant threat to life or physiologic function.
+99417 |  | Prolonged Outpatient E&M Add-On
+A09 | Infectious gastroenteritis and colitis, unspecified
+B34.0 | Adenovirus infection, unspecified
+B34.1 | Enterovirus infection, unspecified
+B34.2 | Coronavirus infection, unspecified
+B34.3 | Parvovirus infection, unspecified
+B34.4 | Papovavirus infection, unspecified
+B34.8 | Other viral infections of unspecified site
+B34.9 | Viral infection, unspecified
+E03.9 | Hypothyroidism, unspecified
+E11.00 | Type 2 diabetes mellitus with hyperosmolarity without nonketotic hyperglycemic-hyperosmolar coma (NKHHC)
+E11.01 | Type 2 diabetes mellitus with hyperosmolarity with coma
+E11.8 | Type 2 diabetes mellitus with unspecified complications
+E11.9 | Type 2 diabetes mellitus without complications
+E11.10 | Type 2 diabetes mellitus with ketoacidosis without coma
+E11.11 | Type 2 diabetes mellitus with ketoacidosis with coma
+E11.21 | Type 2 diabetes mellitus with diabetic nephropathy
+E11.22 | Type 2 diabetes mellitus with diabetic chronic kidney disease
+E11.29 | Type 2 diabetes mellitus with other diabetic kidney complication
+E11.36 | Type 2 diabetes mellitus with diabetic cataract
+E11.37X1 | Type 2 diabetes mellitus with diabetic macular edema, resolved following treatment, right eye
+E11.37X2 | Type 2 diabetes mellitus with diabetic macular edema, resolved following treatment, left eye
+E11.37X3 | Type 2 diabetes mellitus with diabetic macular edema, resolved following treatment, bilateral
+E11.37X9 | Type 2 diabetes mellitus with diabetic macular edema, resolved following treatment, unspecified eye
+E11.39 | Type 2 diabetes mellitus with other diabetic ophthalmic complication
+E11.40 | Type 2 diabetes mellitus with diabetic neuropathy, unspecified
+E11.41 | Type 2 diabetes mellitus with diabetic mononeuropathy
+E11.42 | Type 2 diabetes mellitus with diabetic polyneuropathy
+E11.43 | Type 2 diabetes mellitus with diabetic autonomic (poly)neuropathy
+E11.44 | Type 2 diabetes mellitus with diabetic amyotrophy
+E11.49 | Type 2 diabetes mellitus with other diabetic neurological complication
+E11.51 | Type 2 diabetes mellitus with diabetic peripheral angiopathy without gangrene
+E11.52 | Type 2 diabetes mellitus with diabetic peripheral angiopathy with gangrene
+E11.59 | Type 2 diabetes mellitus with other circulatory complications
+E11.65 | Type 2 diabetes mellitus with hyperglycemia
+E11.69 | Type 2 diabetes mellitus with other specified complication
+E11.311 | Type 2 diabetes mellitus with unspecified diabetic retinopathy with macular edema
+E11.319 | Type 2 diabetes mellitus with unspecified diabetic retinopathy without macular edema
+E11.610 | Type 2 diabetes mellitus with diabetic neuropathic arthropathy
+E11.618 | Type 2 diabetes mellitus with other diabetic arthropathy
+E11.620 | Type 2 diabetes mellitus with diabetic dermatitis
+E11.621 | Type 2 diabetes mellitus with foot ulcer
+E11.622 | Type 2 diabetes mellitus with other skin ulcer
+E11.628 | Type 2 diabetes mellitus with other skin complications
+E11.630 | Type 2 diabetes mellitus with periodontal disease
+E11.638 | Type 2 diabetes mellitus with other oral complications
+E11.641 | Type 2 diabetes mellitus with hypoglycemia with coma
+E11.649 | Type 2 diabetes mellitus with hypoglycemia without coma
+E11.3211 | Type 2 diabetes mellitus with mild nonproliferative diabetic retinopathy with macular edema, right eye
+E11.3212 | Type 2 diabetes mellitus with mild nonproliferative diabetic retinopathy with macular edema, left eye
+E11.3213 | Type 2 diabetes mellitus with mild nonproliferative diabetic retinopathy with macular edema, bilateral
+E11.3219 | Type 2 diabetes mellitus with mild nonproliferative diabetic retinopathy with macular edema, unspecified eye
+E11.3291 | Type 2 diabetes mellitus with mild nonproliferative diabetic retinopathy without macular edema, right eye
+E11.3292 | Type 2 diabetes mellitus with mild nonproliferative diabetic retinopathy without macular edema, left eye
+E11.3293 | Type 2 diabetes mellitus with mild nonproliferative diabetic retinopathy without macular edema, bilateral
+E11.3299 | Type 2 diabetes mellitus with mild nonproliferative diabetic retinopathy without macular edema, unspecified eye
+E11.3311 | Type 2 diabetes mellitus with moderate nonproliferative diabetic retinopathy with macular edema, right eye
+E11.3312 | Type 2 diabetes mellitus with moderate nonproliferative diabetic retinopathy with macular edema, left eye
+E11.3313 | Type 2 diabetes mellitus with moderate nonproliferative diabetic retinopathy with macular edema, bilateral
+E11.3319 | Type 2 diabetes mellitus with moderate nonproliferative diabetic retinopathy with macular edema, unspecified eye
+E11.3391 | Type 2 diabetes mellitus with moderate nonproliferative diabetic retinopathy without macular edema, right eye
+E11.3392 | Type 2 diabetes mellitus with moderate nonproliferative diabetic retinopathy without macular edema, left eye
+E11.3393 | Type 2 diabetes mellitus with moderate nonproliferative diabetic retinopathy without macular edema, bilateral
+E11.3399 | Type 2 diabetes mellitus with moderate nonproliferative diabetic retinopathy without macular edema, unspecified eye
+E11.3411 | Type 2 diabetes mellitus with severe nonproliferative diabetic retinopathy with macular edema, right eye
+E11.3412 | Type 2 diabetes mellitus with severe nonproliferative diabetic retinopathy with macular edema, left eye
+E11.3413 | Type 2 diabetes mellitus with severe nonproliferative diabetic retinopathy with macular edema, bilateral
+E11.3419 | Type 2 diabetes mellitus with severe nonproliferative diabetic retinopathy with macular edema, unspecified eye
+E11.3491 | Type 2 diabetes mellitus with severe nonproliferative diabetic retinopathy without macular edema, right eye
+E11.3492 | Type 2 diabetes mellitus with severe nonproliferative diabetic retinopathy without macular edema, left eye
+E11.3493 | Type 2 diabetes mellitus with severe nonproliferative diabetic retinopathy without macular edema, bilateral
+E11.3499 | Type 2 diabetes mellitus with severe nonproliferative diabetic retinopathy without macular edema, unspecified eye
+E11.3511 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with macular edema, right eye
+E11.3512 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with macular edema, left eye
+E11.3513 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with macular edema, bilateral
+E11.3519 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with macular edema, unspecified eye
+E11.3521 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with traction retinal detachment involving the macula, right eye
+E11.3522 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with traction retinal detachment involving the macula, left eye
+E11.3523 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with traction retinal detachment involving the macula, bilateral
+E11.3529 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with traction retinal detachment involving the macula, unspecified eye
+E11.3531 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with traction retinal detachment not involving the macula, right eye
+E11.3532 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with traction retinal detachment not involving the macula, left eye
+E11.3533 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with traction retinal detachment not involving the macula, bilateral
+E11.3539 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with traction retinal detachment not involving the macula, unspecified eye
+E11.3541 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with combined traction retinal detachment and rhegmatogenous retinal detachment, right eye
+E11.3542 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with combined traction retinal detachment and rhegmatogenous retinal detachment, left eye
+E11.3543 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with combined traction retinal detachment and rhegmatogenous retinal detachment, bilateral
+E11.3549 | Type 2 diabetes mellitus with proliferative diabetic retinopathy with combined traction retinal detachment and rhegmatogenous retinal detachment, unspecified eye
+E11.3551 | Type 2 diabetes mellitus with stable proliferative diabetic retinopathy, right eye
+E11.3552 | Type 2 diabetes mellitus with stable proliferative diabetic retinopathy, left eye
+E11.3553 | Type 2 diabetes mellitus with stable proliferative diabetic retinopathy, bilateral
+E11.3559 | Type 2 diabetes mellitus with stable proliferative diabetic retinopathy, unspecified eye
+E11.3591 | Type 2 diabetes mellitus with proliferative diabetic retinopathy without macular edema, right eye
+E11.3592 | Type 2 diabetes mellitus with proliferative diabetic retinopathy without macular edema, left eye
+E11.3593 | Type 2 diabetes mellitus with proliferative diabetic retinopathy without macular edema, bilateral
+E11.3599 | Type 2 diabetes mellitus with proliferative diabetic retinopathy without macular edema, unspecified eye
+E66.01 | Morbid (severe) obesity due to excess calories
+E66.1 | Drug-induced obesity
+E66.2 | Morbid (severe) obesity with alveolar hypoventilation
+E66.3 | Overweight
+E66.8 | Other obesity
+E66.09 | Other obesity due to excess calories
+E66.9 | Obesity, unspecified
+E78.00 | Pure hypercholesterolemia, unspecified
+E78.01 | Familial hypercholesterolemia
+E78.1 | Pure hyperglyceridemia
+E78.2 | Mixed hyperlipidemia
+E78.3 | Hyperchylomicronemia
+E78.5 | Hyperlipidemia, unspecified
+E78.6 | Lipoprotein deficiency
+E78.9 | Disorder of lipoprotein metabolism, unspecified
+E78.41 | Elevated Lipoprotein(a)
+E78.49 | Other hyperlipidemia
+E78.70 | Disorder of bile acid and cholesterol metabolism, unspecified
+E78.71 | Barth syndrome
+E78.72 | Smith-Lemli-Opitz syndrome
+E78.79 | Other disorders of bile acid and cholesterol metabolism
+E78.81 | Lipoid dermatoarthritis
+E78.89 | Other lipoprotein metabolism disorders
+F32.0 | Major depressive disorder, single episode, mild
+F32.1 | Major depressive disorder, single episode, moderate
+F32.2 | Major depressive disorder, single episode, severe without psychotic features
+F32.3 | Major depressive disorder, single episode, severe with psychotic features
+F32.4 | Major depressive disorder, single episode, in partial remission
+F32.5 | Major depressive disorder, single episode, in full remission
+F32.9 | Major depressive disorder, single episode, unspecified
+F32.81 | Premenstrual dysphoric disorder
+F32.89 | Other specified depressive episodes
+F32.A | Depression, unspecified
+F41.0 | Panic disorder [episodic paroxysmal anxiety]
+F41.1 | Generalized anxiety disorder
+F41.3 | Other mixed anxiety disorders
+F41.8 | Other specified anxiety disorders
+F41.9 | Anxiety disorder, unspecified
+G43.001 | Migraine without aura, not intractable, with status migrainosus
+G43.009 | Migraine without aura, not intractable, without status migrainosus
+G43.011 | Migraine without aura, intractable, with status migrainosus
+G43.019 | Migraine without aura, intractable, without status migrainosus
+G43.101 | Migraine with aura, not intractable, with status migrainosus
+G43.109 | Migraine with aura, not intractable, without status migrainosus
+G43.111 | Migraine with aura, intractable, with status migrainosus
+G43.119 | Migraine with aura, intractable, without status migrainosus
+G43.401 | Hemiplegic migraine, not intractable, with status migrainosus
+G43.409 | Hemiplegic migraine, not intractable, without status migrainosus
+G43.411 | Hemiplegic migraine, intractable, with status migrainosus
+G43.419 | Hemiplegic migraine, intractable, without status migrainosus
+G43.501 | Persistent migraine aura without cerebral infarction, not intractable, with status migrainosus
+G43.509 | Persistent migraine aura without cerebral infarction, not intractable, without status migrainosus
+G43.511 | Persistent migraine aura without cerebral infarction, intractable, with status migrainosus
+G43.519 | Persistent migraine aura without cerebral infarction, intractable, without status migrainosus
+G43.601 | Persistent migraine aura with cerebral infarction, not intractable, with status migrainosus
+G43.609 | Persistent migraine aura with cerebral infarction, not intractable, without status migrainosus
+G43.611 | Persistent migraine aura with cerebral infarction, intractable, with status migrainosus
+G43.619 | Persistent migraine aura with cerebral infarction, intractable, without status migrainosus
+G43.701 | Chronic migraine without aura, not intractable, with status migrainosus
+G43.709 | Chronic migraine without aura, not intractable, without status migrainosus
+G43.711 | Chronic migraine without aura, intractable, with status migrainosus
+G43.719 | Chronic migraine without aura, intractable, without status migrainosus
+G43.801 | Other migraine, not intractable, with status migrainosus
+G43.809 | Other migraine, not intractable, without status migrainosus
+G43.811 | Other migraine, intractable, with status migrainosus
+G43.819 | Other migraine, intractable, without status migrainosus
+G43.821 | Menstrual migraine, not intractable, with status migrainosus
+G43.829 | Menstrual migraine, not intractable, without status migrainosus
+G43.831 | Menstrual migraine, intractable, with status migrainosus
+G43.839 | Menstrual migraine, intractable, without status migrainosus
+G43.901 | Migraine, unspecified, not intractable, with status migrainosus
+G43.909 | Migraine, unspecified, not intractable, without status migrainosus
+G43.911 | Migraine, unspecified, intractable, with status migrainosus
+G43.919 | Migraine, unspecified, intractable, without status migrainosus
+G43.A0 | Cyclical vomiting, in migraine, not intractable
+G43.A1 | Cyclical vomiting, in migraine, intractable
+G43.B0 | Ophthalmoplegic migraine, not intractable
+G43.B1 | Ophthalmoplegic migraine, intractable
+G43.C0 | Periodic headache syndromes in child or adult, not intractable
+G43.C1 | Periodic headache syndromes in child or adult, intractable
+G43.D0 | Abdominal migraine, not intractable
+G43.D1 | Abdominal migraine, intractable
+G43.E01 | Chronic migraine with aura, not intractable, with status migrainosus
+G43.E09 | Chronic migraine with aura, not intractable, without status migrainosus
+G43.E11 | Chronic migraine with aura, intractable, with status migrainosus
+G43.E19 | Chronic migraine with aura, intractable, without status migrainosus
+G47.00 | Insomnia, unspecified
+G47.01 | Insomnia due to medical condition
+G47.8 | Other sleep disorders
+G47.09 | Other insomnia
+G47.9 | Sleep disorder, unspecified
+G47.10 | Hypersomnia, unspecified
+G47.11 | Idiopathic hypersomnia with long sleep time
+G47.12 | Idiopathic hypersomnia without long sleep time
+G47.13 | Recurrent hypersomnia
+G47.14 | Hypersomnia due to medical condition
+G47.19 | Other hypersomnia
+G47.20 | Circadian rhythm sleep disorder, unspecified type
+G47.21 | Circadian rhythm sleep disorder, delayed sleep phase type
+G47.22 | Circadian rhythm sleep disorder, advanced sleep phase type
+G47.23 | Circadian rhythm sleep disorder, irregular sleep wake type
+G47.24 | Circadian rhythm sleep disorder, free running type
+G47.25 | Circadian rhythm sleep disorder, jet lag type
+G47.26 | Circadian rhythm sleep disorder, shift work type
+G47.27 | Circadian rhythm sleep disorder in conditions classified elsewhere
+G47.29 | Other circadian rhythm sleep disorder
+G47.30 | Sleep apnea, unspecified
+G47.31 | Primary central sleep apnea
+G47.32 | High altitude periodic breathing
+G47.33 | Obstructive sleep apnea (adult) (pediatric)
+G47.34 | Idiopathic sleep related nonobstructive alveolar hypoventilation
+G47.35 | Congenital central alveolar hypoventilation syndrome
+G47.36 | Sleep related hypoventilation in conditions classified elsewhere
+G47.37 | Central sleep apnea in conditions classified elsewhere
+G47.39 | Other sleep apnea
+G47.50 | Parasomnia, unspecified
+G47.51 | Confusional arousals
+G47.52 | REM sleep behavior disorder
+G47.53 | Recurrent isolated sleep paralysis
+G47.54 | Parasomnia in conditions classified elsewhere
+G47.59 | Other parasomnia
+G47.61 | Periodic limb movement disorder
+G47.62 | Sleep related leg cramps
+G47.63 | Sleep related bruxism
+G47.69 | Other sleep related movement disorders
+G47.411 | Narcolepsy with cataplexy
+G47.419 | Narcolepsy without cataplexy
+G47.421 | Narcolepsy in conditions classified elsewhere with cataplexy
+G47.429 | Narcolepsy in conditions classified elsewhere without cataplexy
+H10.9 | Unspecified conjunctivitis
+H10.10 | Acute atopic conjunctivitis, unspecified eye
+H10.011 | Acute follicular conjunctivitis, right eye
+H10.11 | Acute atopic conjunctivitis, right eye
+H10.012 | Acute follicular conjunctivitis, left eye
+H10.12 | Acute atopic conjunctivitis, left eye
+H10.013 | Acute follicular conjunctivitis, bilateral
+H10.13 | Acute atopic conjunctivitis, bilateral
+H10.019 | Acute follicular conjunctivitis, unspecified eye
+H10.021 | Other mucopurulent conjunctivitis, right eye
+H10.022 | Other mucopurulent conjunctivitis, left eye
+H10.023 | Other mucopurulent conjunctivitis, bilateral
+H10.029 | Other mucopurulent conjunctivitis, unspecified eye
+H10.30 | Unspecified acute conjunctivitis, unspecified eye
+H10.31 | Unspecified acute conjunctivitis, right eye
+H10.32 | Unspecified acute conjunctivitis, left eye
+H10.33 | Unspecified acute conjunctivitis, bilateral
+H10.44 | Vernal conjunctivitis
+H10.45 | Other chronic allergic conjunctivitis
+H10.89 | Other conjunctivitis
+H10.211 | Acute toxic conjunctivitis, right eye
+H10.212 | Acute toxic conjunctivitis, left eye
+H10.213 | Acute toxic conjunctivitis, bilateral
+H10.219 | Acute toxic conjunctivitis, unspecified eye
+H10.221 | Pseudomembranous conjunctivitis, right eye
+H10.222 | Pseudomembranous conjunctivitis, left eye
+H10.223 | Pseudomembranous conjunctivitis, bilateral
+H10.229 | Pseudomembranous conjunctivitis, unspecified eye
+H10.231 | Serous conjunctivitis, except viral, right eye
+H10.232 | Serous conjunctivitis, except viral, left eye
+H10.233 | Serous conjunctivitis, except viral, bilateral
+H10.239 | Serous conjunctivitis, except viral, unspecified eye
+H10.401 | Unspecified chronic conjunctivitis, right eye
+H10.402 | Unspecified chronic conjunctivitis, left eye
+H10.403 | Unspecified chronic conjunctivitis, bilateral
+H10.409 | Unspecified chronic conjunctivitis, unspecified eye
+H10.411 | Chronic giant papillary conjunctivitis, right eye
+H10.412 | Chronic giant papillary conjunctivitis, left eye
+H10.413 | Chronic giant papillary conjunctivitis, bilateral
+H10.419 | Chronic giant papillary conjunctivitis, unspecified eye
+H10.421 | Simple chronic conjunctivitis, right eye
+H10.422 | Simple chronic conjunctivitis, left eye
+H10.423 | Simple chronic conjunctivitis, bilateral
+H10.429 | Simple chronic conjunctivitis, unspecified eye
+H10.431 | Chronic follicular conjunctivitis, right eye
+H10.432 | Chronic follicular conjunctivitis, left eye
+H10.433 | Chronic follicular conjunctivitis, bilateral
+H10.439 | Chronic follicular conjunctivitis, unspecified eye
+H10.501 | Unspecified blepharoconjunctivitis, right eye
+H10.502 | Unspecified blepharoconjunctivitis, left eye
+H10.503 | Unspecified blepharoconjunctivitis, bilateral
+H10.509 | Unspecified blepharoconjunctivitis, unspecified eye
+H10.511 | Ligneous conjunctivitis, right eye
+H10.512 | Ligneous conjunctivitis, left eye
+H10.513 | Ligneous conjunctivitis, bilateral
+H10.519 | Ligneous conjunctivitis, unspecified eye
+H10.521 | Angular blepharoconjunctivitis, right eye
+H10.522 | Angular blepharoconjunctivitis, left eye
+H10.523 | Angular blepharoconjunctivitis, bilateral
+H10.529 | Angular blepharoconjunctivitis, unspecified eye
+H10.531 | Contact blepharoconjunctivitis, right eye
+H10.532 | Contact blepharoconjunctivitis, left eye
+H10.533 | Contact blepharoconjunctivitis, bilateral
+H10.539 | Contact blepharoconjunctivitis, unspecified eye
+H10.811 | Pingueculitis, right eye
+H10.812 | Pingueculitis, left eye
+H10.813 | Pingueculitis, bilateral
+H10.819 | Pingueculitis, unspecified eye
+H10.821 | Rosacea conjunctivitis, right eye
+H10.822 | Rosacea conjunctivitis, left eye
+H10.823 | Rosacea conjunctivitis, bilateral
+H10.829 | Rosacea conjunctivitis, unspecified eye
+H25.9 | Unspecified age-related cataract
+H25.10 | Age-related nuclear cataract, unspecified eye
+H25.011 | Cortical age-related cataract, right eye
+H25.11 | Age-related nuclear cataract, right eye
+H25.012 | Cortical age-related cataract, left eye
+H25.12 | Age-related nuclear cataract, left eye
+H25.013 | Cortical age-related cataract, bilateral
+H25.13 | Age-related nuclear cataract, bilateral
+H25.019 | Cortical age-related cataract, unspecified eye
+H25.20 | Age-related cataract, morgagnian type, unspecified eye
+H25.21 | Age-related cataract, morgagnian type, right eye
+H25.22 | Age-related cataract, morgagnian type, left eye
+H25.23 | Age-related cataract, morgagnian type, bilateral
+H25.031 | Anterior subcapsular polar age-related cataract, right eye
+H25.032 | Anterior subcapsular polar age-related cataract, left eye
+H25.033 | Anterior subcapsular polar age-related cataract, bilateral
+H25.039 | Anterior subcapsular polar age-related cataract, unspecified eye
+H25.041 | Posterior subcapsular polar age-related cataract, right eye
+H25.042 | Posterior subcapsular polar age-related cataract, left eye
+H25.043 | Posterior subcapsular polar age-related cataract, bilateral
+H25.049 | Posterior subcapsular polar age-related cataract, unspecified eye
+H25.89 | Other age-related cataract
+H25.091 | Other age-related incipient cataract, right eye
+H25.092 | Other age-related incipient cataract, left eye
+H25.093 | Other age-related incipient cataract, bilateral
+H25.099 | Other age-related incipient cataract, unspecified eye
+H25.811 | Combined forms of age-related cataract, right eye
+H25.812 | Combined forms of age-related cataract, left eye
+H25.813 | Combined forms of age-related cataract, bilateral
+H25.819 | Combined forms of age-related cataract, unspecified eye
+H52.00 | Hypermetropia, unspecified eye
+H52.01 | Hypermetropia, right eye
+H52.02 | Hypermetropia, left eye
+H52.03 | Hypermetropia, bilateral
+H52.4 | Presbyopia
+H52.6 | Other disorders of refraction
+H52.7 | Unspecified disorder of refraction
+H52.10 | Myopia, unspecified eye
+H52.11 | Myopia, right eye
+H52.12 | Myopia, left eye
+H52.13 | Myopia, bilateral
+H52.31 | Anisometropia
+H52.32 | Aniseikonia
+H52.201 | Unspecified astigmatism, right eye
+H52.202 | Unspecified astigmatism, left eye
+H52.203 | Unspecified astigmatism, bilateral
+H52.209 | Unspecified astigmatism, unspecified eye
+H52.211 | Irregular astigmatism, right eye
+H52.212 | Irregular astigmatism, left eye
+H52.213 | Irregular astigmatism, bilateral
+H52.219 | Irregular astigmatism, unspecified eye
+H52.221 | Regular astigmatism, right eye
+H52.222 | Regular astigmatism, left eye
+H52.223 | Regular astigmatism, bilateral
+H52.229 | Regular astigmatism, unspecified eye
+H52.511 | Internal ophthalmoplegia (complete) (total), right eye
+H52.512 | Internal ophthalmoplegia (complete) (total), left eye
+H52.513 | Internal ophthalmoplegia (complete) (total), bilateral
+H52.519 | Internal ophthalmoplegia (complete) (total), unspecified eye
+H52.521 | Paresis of accommodation, right eye
+H52.522 | Paresis of accommodation, left eye
+H52.523 | Paresis of accommodation, bilateral
+H52.529 | Paresis of accommodation, unspecified eye
+H52.531 | Spasm of accommodation, right eye
+H52.532 | Spasm of accommodation, left eye
+H52.533 | Spasm of accommodation, bilateral
+H52.539 | Spasm of accommodation, unspecified eye
+H66.001 | Acute suppurative otitis media without spontaneous rupture of ear drum, right ear
+H66.002 | Acute suppurative otitis media without spontaneous rupture of ear drum, left ear
+H66.003 | Acute suppurative otitis media without spontaneous rupture of ear drum, bilateral
+H66.3X1 | Other chronic suppurative otitis media, right ear
+H66.3X2 | Other chronic suppurative otitis media, left ear
+H66.3X3 | Other chronic suppurative otitis media, bilateral
+H66.3X9 | Other chronic suppurative otitis media, unspecified ear
+H66.004 | Acute suppurative otitis media without spontaneous rupture of ear drum, recurrent, right ear
+H66.005 | Acute suppurative otitis media without spontaneous rupture of ear drum, recurrent, left ear
+H66.006 | Acute suppurative otitis media without spontaneous rupture of ear drum, recurrent, bilateral
+H66.007 | Acute suppurative otitis media without spontaneous rupture of ear drum, recurrent, unspecified ear
+H66.009 | Acute suppurative otitis media without spontaneous rupture of ear drum, unspecified ear
+H66.10 | Chronic tubotympanic suppurative otitis media, unspecified
+H66.011 | Acute suppurative otitis media with spontaneous rupture of ear drum, right ear
+H66.11 | Chronic tubotympanic suppurative otitis media, right ear
+H66.012 | Acute suppurative otitis media with spontaneous rupture of ear drum, left ear
+H66.12 | Chronic tubotympanic suppurative otitis media, left ear
+H66.013 | Acute suppurative otitis media with spontaneous rupture of ear drum, bilateral
+H66.13 | Chronic tubotympanic suppurative otitis media, bilateral
+H66.014 | Acute suppurative otitis media with spontaneous rupture of ear drum, recurrent, right ear
+H66.015 | Acute suppurative otitis media with spontaneous rupture of ear drum, recurrent, left ear
+H66.016 | Acute suppurative otitis media with spontaneous rupture of ear drum, recurrent, bilateral
+H66.017 | Acute suppurative otitis media with spontaneous rupture of ear drum, recurrent, unspecified ear
+H66.019 | Acute suppurative otitis media with spontaneous rupture of ear drum, unspecified ear
+H66.20 | Chronic atticoantral suppurative otitis media, unspecified ear
+H66.21 | Chronic atticoantral suppurative otitis media, right ear
+H66.22 | Chronic atticoantral suppurative otitis media, left ear
+H66.23 | Chronic atticoantral suppurative otitis media, bilateral
+H66.40 | Suppurative otitis media, unspecified, unspecified ear
+H66.41 | Suppurative otitis media, unspecified, right ear
+H66.42 | Suppurative otitis media, unspecified, left ear
+H66.43 | Suppurative otitis media, unspecified, bilateral
+H66.90 | Otitis media, unspecified, unspecified ear
+H66.91 | Otitis media, unspecified, right ear
+H66.92 | Otitis media, unspecified, left ear
+H66.93 | Otitis media, unspecified, bilateral
+I10 | Essential (primary) hypertension
+I20.0 | Unstable angina
+I20.1 | Angina pectoris with documented spasm
+I20.2 | Refractory angina pectoris
+I20.9 | Angina pectoris, unspecified
+I20.81 | Angina pectoris with coronary microvascular dysfunction
+I20.89 | Other forms of angina pectoris
+I25.2 | Old myocardial infarction
+I25.3 | Aneurysm of heart
+I25.5 | Ischemic cardiomyopathy
+I25.6 | Silent myocardial ischemia
+I25.9 | Chronic ischemic heart disease, unspecified
+I25.10 | Atherosclerotic heart disease of native coronary artery without angina pectoris
+I25.41 | Coronary artery aneurysm
+I25.42 | Coronary artery dissection
+I25.82 | Chronic total occlusion of coronary artery
+I25.83 | Coronary atherosclerosis due to lipid rich plaque
+I25.84 | Coronary atherosclerosis due to calcified coronary lesion
+I25.85 | Chronic coronary microvascular dysfunction
+I25.89 | Other forms of chronic ischemic heart disease
+I25.110 | Atherosclerotic heart disease of native coronary artery with unstable angina pectoris
+I25.111 | Atherosclerotic heart disease of native coronary artery with angina pectoris with documented spasm
+I25.112 | Atherosclerotic heart disease of native coronary artery with refractory angina pectoris
+I25.118 | Atherosclerotic heart disease of native coronary artery with other forms of angina pectoris
+I25.119 | Atherosclerotic heart disease of native coronary artery with unspecified angina pectoris
+I25.700 | Atherosclerosis of coronary artery bypass graft(s), unspecified, with unstable angina pectoris
+I25.701 | Atherosclerosis of coronary artery bypass graft(s), unspecified, with angina pectoris with documented spasm
+I25.702 | Atherosclerosis of coronary artery bypass graft(s), unspecified, with refractory angina pectoris
+I25.708 | Atherosclerosis of coronary artery bypass graft(s), unspecified, with other forms of angina pectoris
+I25.709 | Atherosclerosis of coronary artery bypass graft(s), unspecified, with unspecified angina pectoris
+I25.710 | Atherosclerosis of autologous vein coronary artery bypass graft(s) with unstable angina pectoris
+I25.711 | Atherosclerosis of autologous vein coronary artery bypass graft(s) with angina pectoris with documented spasm
+I25.712 | Atherosclerosis of autologous vein coronary artery bypass graft(s) with refractory angina pectoris
+I25.718 | Atherosclerosis of autologous vein coronary artery bypass graft(s) with other forms of angina pectoris
+I25.719 | Atherosclerosis of autologous vein coronary artery bypass graft(s) with unspecified angina pectoris
+I25.720 | Atherosclerosis of autologous artery coronary artery bypass graft(s) with unstable angina pectoris
+I25.721 | Atherosclerosis of autologous artery coronary artery bypass graft(s) with angina pectoris with documented spasm
+I25.722 | Atherosclerosis of autologous artery coronary artery bypass graft(s) with refractory angina pectoris
+I25.728 | Atherosclerosis of autologous artery coronary artery bypass graft(s) with other forms of angina pectoris
+I25.729 | Atherosclerosis of autologous artery coronary artery bypass graft(s) with unspecified angina pectoris
+I25.730 | Atherosclerosis of nonautologous biological coronary artery bypass graft(s) with unstable angina pectoris
+I25.731 | Atherosclerosis of nonautologous biological coronary artery bypass graft(s) with angina pectoris with documented spasm
+I25.732 | Atherosclerosis of nonautologous biological coronary artery bypass graft(s) with refractory angina pectoris
+I25.738 | Atherosclerosis of nonautologous biological coronary artery bypass graft(s) with other forms of angina pectoris
+I25.739 | Atherosclerosis of nonautologous biological coronary artery bypass graft(s) with unspecified angina pectoris
+I25.750 | Atherosclerosis of native coronary artery of transplanted heart with unstable angina
+I25.751 | Atherosclerosis of native coronary artery of transplanted heart with angina pectoris with documented spasm
+I25.752 | Atherosclerosis of native coronary artery of transplanted heart with refractory angina pectoris
+I25.758 | Atherosclerosis of native coronary artery of transplanted heart with other forms of angina pectoris
+I25.759 | Atherosclerosis of native coronary artery of transplanted heart with unspecified angina pectoris
+I25.760 | Atherosclerosis of bypass graft of coronary artery of transplanted heart with unstable angina
+I25.761 | Atherosclerosis of bypass graft of coronary artery of transplanted heart with angina pectoris with documented spasm
+I25.762 | Atherosclerosis of bypass graft of coronary artery of transplanted heart with refractory angina pectoris
+I25.768 | Atherosclerosis of bypass graft of coronary artery of transplanted heart with other forms of angina pectoris
+I25.769 | Atherosclerosis of bypass graft of coronary artery of transplanted heart with unspecified angina pectoris
+I25.790 | Atherosclerosis of other coronary artery bypass graft(s) with unstable angina pectoris
+I25.791 | Atherosclerosis of other coronary artery bypass graft(s) with angina pectoris with documented spasm
+I25.792 | Atherosclerosis of other coronary artery bypass graft(s) with refractory angina pectoris
+I25.798 | Atherosclerosis of other coronary artery bypass graft(s) with other forms of angina pectoris
+I25.799 | Atherosclerosis of other coronary artery bypass graft(s) with unspecified angina pectoris
+I25.810 | Atherosclerosis of coronary artery bypass graft(s) without angina pectoris
+I25.811 | Atherosclerosis of native coronary artery of transplanted heart without angina pectoris
+I25.812 | Atherosclerosis of bypass graft of coronary artery of transplanted heart without angina pectoris
+I48.91 | Unspecified atrial fibrillation
+I50.9 | Heart failure, unspecified
+I73.9 | Peripheral vascular disease, unspecified
+J00 | Acute nasopharyngitis [common cold]
+J01.00 | Acute maxillary sinusitis, unspecified
+J01.01 | Acute recurrent maxillary sinusitis
+J01.10 | Acute frontal sinusitis, unspecified
+J01.11 | Acute recurrent frontal sinusitis
+J01.20 | Acute ethmoidal sinusitis, unspecified
+J01.21 | Acute recurrent ethmoidal sinusitis
+J01.30 | Acute sphenoidal sinusitis, unspecified
+J01.31 | Acute recurrent sphenoidal sinusitis
+J01.40 | Acute pansinusitis, unspecified
+J01.41 | Acute recurrent pansinusitis
+J01.80 | Other acute sinusitis
+J01.81 | Other acute recurrent sinusitis
+J01.90 | Acute sinusitis, unspecified
+J01.91 | Acute recurrent sinusitis, unspecified
+J02.0 | Streptococcal pharyngitis
+J02.8 | Acute pharyngitis due to other specified organisms
+J02.9 | Acute pharyngitis, unspecified
+J03.00 | Acute streptococcal tonsillitis, unspecified
+J06.9 | Acute upper respiratory infection, unspecified
+J18.9 | Pneumonia, unspecified organism
+J20.9 | Acute bronchitis, unspecified
+J30.9 | Allergic rhinitis, unspecified
+J44.9 | Chronic obstructive pulmonary disease, unspecified
+J45.909 | Unspecified asthma, uncomplicated
+K21.9 | Gastro-esophageal reflux disease without esophagitis
+K29.70 | Gastritis, unspecified, without bleeding
+K59.00 | Constipation, unspecified
+K80.20 | Calculus of gallbladder without cholecystitis
+L03.90 | Cellulitis, unspecified
+L20.9 | Atopic dermatitis, unspecified
+L30.9 | Dermatitis, unspecified
+M54.50 | Low back pain, unspecified
+N39.0 | Urinary tract infection, site not specified
+N40.0 | Benign prostatic hyperplasia without lower urinary tract symptoms
+R05.9 | Cough, unspecified
+R06.02 | Shortness of breath
+R10.9 | Unspecified abdominal pain
+R11.0 | Nausea
+R19.7 | Diarrhea, unspecified
+R42 | Dizziness and giddiness
+R50.9 | Fever, unspecified
+R51.9 | Headache, unspecified
+R53.83 | Other fatigue
+Z00.00 | Encounter for general adult medical examination without abnormal findings
+Z23 | Encounter for immunization

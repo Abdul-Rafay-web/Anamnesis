@@ -1,0 +1,40 @@
+# Python bytecode & build artifacts
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info/
+
+# Virtual environments & local secrets
+.venv/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Tooling & test caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Internal AI charter, roadmaps, blueprints & study guides (kept local only)
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+docs/INTENT_AND_MASTER_PLAN.md
+docs/phase-guides/
+docs/Anamnesis_Master_Execution_Blueprint.pdf
+docs/Anamnesis_Low_Level_Design_v2.html
+
+# Legacy prototype export containing verbatim AMA CPT prose (never publish)
+docs/reference/medexa-fe-cpt-icd10-codes.txt
+
+# OS & editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

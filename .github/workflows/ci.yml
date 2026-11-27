@@ -1,0 +1,78 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: anamnesis
+          POSTGRES_PASSWORD: anamnesis
+          POSTGRES_DB: anamnesis
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U anamnesis -d anamnesis"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      UV_COMPILE_BYTECODE: "1"
+      ANAMNESIS_ENV: test
+      ANAMNESIS_DB__OLTP_URL: postgresql+asyncpg://anamnesis_app:app_dev_pw@localhost:5432/anamnesis
+      ANAMNESIS_DB__JOB_URL: postgresql+asyncpg://anamnesis_app:app_dev_pw@localhost:5432/anamnesis
+      ANAMNESIS_DB__MIGRATION_URL: postgresql+asyncpg://anamnesis_owner:owner_dev_pw@localhost:5432/anamnesis
+      ANAMNESIS_REDIS__URL: redis://localhost:6379/0
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Provision least-privilege PostgreSQL roles & extensions
+        env:
+          PGPASSWORD: anamnesis
+        run: |
+          psql -h localhost -U anamnesis -d anamnesis -v ON_ERROR_STOP=1 \
+            -f docker/postgres/00_roles_and_extensions.sql
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync dependencies
+        run: uv sync
+
+      - name: Lint & formatting check
+        run: |
+          uv run ruff check src tests scripts eval alembic
+          uv run ruff format --check src tests scripts eval alembic
+
+      - name: Strict static type check
+        run: uv run mypy src scripts eval tests
+
+      - name: Run database migrations & seed catalogs
+        run: |
+          uv run alembic upgrade head
+          uv run python -m scripts.load_icd10
+          uv run python -m scripts.load_cpt_labels
+
+      - name: Run unit & integration test suites
+        run: uv run pytest -v
+
