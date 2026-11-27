@@ -25,6 +25,7 @@ from anamnesis.billing.rules import (
     compute_billing_allocation,
 )
 from anamnesis.db.models import (
+    AuditLogORM,
     BillingLineORM,
     CodeORM,
     LineDiagnosisORM,
@@ -266,6 +267,25 @@ class ServiceLedgerRepository:
         await self._db.flush()
         return _to_service_record(row)
 
+    async def _load_preferred_tie_codes(self, session_id: UUID) -> tuple[str, ...]:
+        tie_pref_row = (
+            await self._db.execute(
+                select(AuditLogORM.payload)
+                .where(
+                    AuditLogORM.entity_type == "session",
+                    AuditLogORM.entity_id == session_id,
+                    AuditLogORM.action == "billing.tie_preference_set",
+                )
+                .order_by(AuditLogORM.id.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if isinstance(tie_pref_row, dict) and isinstance(
+            tie_pref_row.get("preferred_tie_codes"), list
+        ):
+            return tuple(str(c) for c in tie_pref_row["preferred_tie_codes"])
+        return ()
+
     async def compute_preview(
         self,
         session_id: UUID,
@@ -350,11 +370,15 @@ class ServiceLedgerRepository:
             if p_end > p_row.start_ms:
                 pauses.append(MsInterval(p_row.start_ms, p_end))
 
+        # Check if clinician set an explicit CMS tie-break preference order in audit_log
+        preferred_tie_codes = await self._load_preferred_tie_codes(session_id)
+
         alloc = compute_billing_allocation(
             slice_inputs,
             pauses=pauses,
             timed_rule=timed_rule,
             minute_policy=minute_policy,
+            preferred_tie_codes=preferred_tie_codes,
         )
         mods = tuple(modifiers_for_discipline(sess_row.discipline))
         pointers = tuple(
@@ -529,6 +553,9 @@ class ServiceLedgerRepository:
                 for w in preview.ncci_warnings
             ],
         }
+        preferred_tie_codes = await self._load_preferred_tie_codes(session_id)
+        if preferred_tie_codes:
+            capsule["preferred_tie_codes"] = list(preferred_tie_codes)
         claim_hash = compute_claim_capsule_hash(capsule)
         capsule["claim_hash"] = claim_hash
 

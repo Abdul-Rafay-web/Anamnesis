@@ -138,7 +138,7 @@ def check_ncci_conflicts(cpt_codes: list[str] | set[str]) -> list[NcciConflictWa
 
 def canonical_claim_capsule_payload(capsule: dict[str, Any]) -> bytes:
     """Serialize all deterministic claim inputs + outputs excluding `claim_hash` itself."""
-    core = {
+    core: dict[str, Any] = {
         "session_id": str(capsule["session_id"]),
         "claim_version": int(capsule["claim_version"]),
         "engine_version": str(capsule.get("engine_version", BILLING_ENGINE_VERSION)),
@@ -150,6 +150,8 @@ def canonical_claim_capsule_payload(capsule: dict[str, Any]) -> bytes:
         "pauses": list(capsule["pauses"]),
         "lines": list(capsule["lines"]),
     }
+    if capsule.get("preferred_tie_codes"):
+        core["preferred_tie_codes"] = [str(c) for c in capsule["preferred_tie_codes"]]
     return json.dumps(core, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
@@ -201,6 +203,7 @@ def verify_claim_capsule(capsule: dict[str, Any]) -> ClaimVerificationResult:
         pauses=pauses,
         timed_rule=TimedRule(str(capsule["timed_rule"])),
         minute_policy=MinutePolicy(str(capsule["minute_policy"])),
+        preferred_tie_codes=[str(c) for c in capsule.get("preferred_tie_codes", [])],
     )
     recomputed_pairs = [(ln.cpt_code, ln.units, ln.minutes) for ln in recomputed.lines]
     recorded_pairs = [

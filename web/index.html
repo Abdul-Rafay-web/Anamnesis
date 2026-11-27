@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anamnesis v2.0 — Ambient 3-Zone Clinician Workspace</title>
+  <link rel="stylesheet" href="/web/src/styles/ambient.css" />
+</head>
+<body>
+  <!-- ZONE 1: Kymograph Session Ribbon (ECG Tracing-Paper Timeline + Network Pill + Quiet Mode) -->
+  <header class="kymograph-ribbon" role="banner" aria-label="Kymograph Session Ribbon">
+    <div class="brand-cluster">
+      <span class="rec-dot" id="recDot" title="Recording consent verified"></span>
+      <div>
+        <h1 class="brand-title">Anamnesis <span class="ver">v2.0</span></h1>
+        <p class="visit-meta" id="visitMeta">Outpatient PT • Medicare Part B (CMS 8-Minute Rule)</p>
+      </div>
+    </div>
+
+    <div class="kymograph-track-wrap">
+      <div class="clock-readout" id="sessionClock" aria-live="polite">00:00.0</div>
+      <div class="kymograph-track" id="kymographTrack" aria-label="Non-overlapping therapy timeline">
+        <!-- Populated dynamically with timed service blocks and pause cutouts -->
+      </div>
+    </div>
+
+    <div class="ribbon-controls">
+      <span class="health-pill ok" id="networkHealthPill" title="WebSocket & AudioWorklet status">
+        16 kHz FIR • 0 B/s lag
+      </span>
+      <button type="button" class="touch-btn quiet-toggle" id="quietModeBtn" aria-pressed="false">
+        Quiet Mode <span class="badge" id="quietQueueBadge">0</span>
+      </button>
+      <button type="button" class="touch-btn pause-btn" id="pauseResumeBtn">
+        Pause Visit
+      </button>
+      <button type="button" class="touch-btn primary-btn" id="openReviewDrawerBtn">
+        End &amp; Review
+      </button>
+    </div>
+  </header>
+
+  <!-- 5-Minute Gentle Silence Check Banner (Safeguard: Never auto-stops a timer!) -->
+  <div class="silence-banner hidden" id="silenceCheckBanner" role="status">
+    <span><strong>5-Minute Quiet Check:</strong> Still performing <code id="silenceCodeLabel">97140 Manual Therapy</code>? (Timers never auto-stop during quiet treatment.)</span>
+    <div class="banner-actions">
+      <button type="button" class="touch-btn ok-btn" id="keepTimerRunningBtn">Yes, Keep Running</button>
+      <button type="button" class="touch-btn danger-btn" id="stopFromSilenceBtn">Stop Timer Now</button>
+    </div>
+  </div>
+
+  <!-- MAIN 3-ZONE GRID -->
+  <main class="ambient-workspace-grid">
+    <!-- ZONE 2A: Live Diarized Transcript + Bilingual Guard Stream -->
+    <section class="panel transcript-panel" aria-label="Live Diarized Transcript">
+      <div class="panel-header">
+        <h2>Live Diarized Transcript</h2>
+        <span class="sub-pill" id="lastSeenSeqLabel">Outbox seq #0</span>
+      </div>
+      <div class="transcript-stream" id="transcriptStream"></div>
+      <div class="demo-speech-bar">
+        <button type="button" class="touch-btn" id="simCorrectionBtn">
+          Simulate Self-Correction ("left, no, right knee")
+        </button>
+        <button type="button" class="touch-btn" id="simUrduDenyBtn">
+          Simulate Bilingual Contrast ("Nahi numbness, bas right knee dard")
+        </button>
+      </div>
+    </section>
+
+    <!-- ZONE 2B: 48px Across-the-Room Diagnosis Cards + Laterality Whisper + 3s Auscultation -->
+    <section class="panel cards-panel" aria-label="Evidence-Pinned Diagnosis Cards">
+      <div class="panel-header">
+        <h2>Evidence-Pinned ICD-10-CM Cards</h2>
+        <span class="sub-pill">800ms Stability Hold • Sticky Accept</span>
+      </div>
+      <div class="cards-stack" id="cardsStack"></div>
+    </section>
+
+    <!-- ZONE 3: Chronometric Service Timers & Nudge-Free CMS / AMA Billing Ledger -->
+    <section class="panel billing-panel" aria-label="Chronometric Service Timers and Billing Preview">
+      <div class="panel-header">
+        <h2>Therapy Timers &amp; Live Billing</h2>
+        <select id="ruleSelector" class="rule-select" aria-label="Payer billing rule">
+          <option value="cms_8_minute">Medicare (CMS 8-Min Total)</option>
+          <option value="ama_midpoint">Commercial (AMA Midpoint)</option>
+        </select>
+      </div>
+
+      <div class="timer-buttons-grid" id="serviceButtonsGrid">
+        <button type="button" class="touch-btn svc-btn" data-cpt="97110" data-label="Therapeutic exercise">
+          <strong>97110</strong><span>Therapeutic Exercise (15m)</span>
+        </button>
+        <button type="button" class="touch-btn svc-btn" data-cpt="97140" data-label="Manual therapy">
+          <strong>97140</strong><span>Manual Therapy (15m)</span>
+        </button>
+        <button type="button" class="touch-btn svc-btn" data-cpt="97116" data-label="Gait training">
+          <strong>97116</strong><span>Gait Training (15m)</span>
+        </button>
+        <button type="button" class="touch-btn svc-btn" data-cpt="97530" data-label="Therapeutic activities">
+          <strong>97530</strong><span>Therapeutic Activities (15m)</span>
+        </button>
+      </div>
+
+      <div class="ledger-summary">
+        <div class="metric-box">
+          <span class="metric-label">Confirmed Active Time</span>
+          <strong class="metric-val" id="totalConfirmedMin">38 min</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Allocated 15m Units</span>
+          <strong class="metric-val" id="totalAllocatedUnits">3 units</strong>
+        </div>
+      </div>
+
+      <table class="billing-table" aria-label="Billing lines preview">
+        <thead>
+          <tr>
+            <th>CPT</th>
+            <th>Net Min</th>
+            <th>Units</th>
+            <th>Mod</th>
+            <th>Dx Ptrs</th>
+          </tr>
+        </thead>
+        <tbody id="billingLinesBody"></tbody>
+      </table>
+
+      <div class="tie-swap-box hidden" id="tieSwapBox">
+        <span id="tieSwapText">CMS Remainder Tie Detected:</span>
+        <button type="button" class="touch-btn" id="swapTieBtn">Swap Remainder Unit Priority</button>
+      </div>
+
+      <div class="ncci-box" id="ncciWarningsBox"></div>
+    </section>
+  </main>
+
+  <!-- END-OF-SESSION REVIEW DRAWER (Constrained LLM Audit + Hallucination Cage + Finalize) -->
+  <aside class="review-drawer hidden" id="reviewDrawer" aria-label="End of Session Review Drawer">
+    <div class="drawer-card">
+      <div class="drawer-header">
+        <div>
+          <h2>End-of-Session Review &amp; Hallucination-Caged Audit</h2>
+          <p class="drawer-sub">Constrained LLM Judge operates strictly on PHI-redacted text &amp; closed session candidates.</p>
+        </div>
+        <button type="button" class="touch-btn" id="closeReviewDrawerBtn">Back to Workspace</button>
+      </div>
+
+      <div class="drawer-grid">
+        <div class="drawer-col">
+          <h3>Caged LLM Review Findings <span class="sub-pill" id="cageBlockedBadge">2 hallucinations blocked</span></h3>
+          <div id="llmFindingsList"></div>
+        </div>
+        <div class="drawer-col">
+          <h3>Manual Code Recall &amp; Attestation</h3>
+          <div class="manual-code-form">
+            <input type="text" id="manualCodeInput" placeholder="Add missed ICD-10 (e.g. M54.50)" />
+            <button type="button" class="touch-btn" id="addManualCodeBtn">Add Recall Code</button>
+          </div>
+          <label class="attest-row">
+            <input type="checkbox" id="clinicianAttestCheckbox" />
+            <span>I attest that the documented one-on-one therapy minutes and diagnoses are accurate.</span>
+          </label>
+          <button type="button" class="touch-btn primary-btn full-width" id="finalizeClaimBtn">
+            Freeze &amp; Sign SHA-256 Claim Time-Capsule
+          </button>
+          <pre class="capsule-preview hidden" id="capsuleHashOutput"></pre>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="/web/src/workspace/app.js"></script>
+</body>
+</html>

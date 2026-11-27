@@ -157,7 +157,11 @@ def units_for_minutes(minutes: int) -> int:
     return (minutes // 15) + (1 if (minutes % 15) >= 8 else 0)
 
 
-def allocate_cms_units(minutes_by_code: dict[str, int]) -> tuple[dict[str, int], tuple[str, ...]]:
+def allocate_cms_units(
+    minutes_by_code: dict[str, int],
+    *,
+    preferred_tie_codes: tuple[str, ...] | list[str] = (),
+) -> tuple[dict[str, int], tuple[str, ...]]:
     """Allocate timed 15-minute units under Medicare's CMS 8-Minute Total-Time Rule."""
     positive = {c: m for c, m in minutes_by_code.items() if m > 0}
     if not positive:
@@ -171,8 +175,16 @@ def allocate_cms_units(minutes_by_code: dict[str, int]) -> tuple[dict[str, int],
     units: dict[str, int] = {c: m // 15 for c, m in positive.items()}
     remaining_units = total_units - sum(units.values())
 
+    pref_rank = {code: idx for idx, code in enumerate(preferred_tie_codes)}
     remainder_candidates = [c for c, m in positive.items() if (m % 15) > 0]
-    remainder_candidates.sort(key=lambda c: (-(positive[c] % 15), -positive[c], c))
+    remainder_candidates.sort(
+        key=lambda c: (
+            -(positive[c] % 15),
+            -positive[c],
+            pref_rank.get(c, len(pref_rank)),
+            c,
+        )
+    )
 
     ties: list[str] = []
     if 0 < remaining_units < len(remainder_candidates):
@@ -207,6 +219,7 @@ def compute_billing_allocation(
     pauses: list[MsInterval] | tuple[MsInterval, ...] = (),
     timed_rule: TimedRule = TimedRule.CMS_8_MINUTE,
     minute_policy: MinutePolicy = MinutePolicy.FLOOR_WHOLE_MINUTES,
+    preferred_tie_codes: tuple[str, ...] | list[str] = (),
 ) -> AllocationResult:
     """Pure end-to-end calculation from service slices + pauses -> billable CPT lines."""
     disjoint_pauses = merge_intervals(pauses)
@@ -232,7 +245,10 @@ def compute_billing_allocation(
     }
 
     if timed_rule == TimedRule.CMS_8_MINUTE:
-        timed_units_map, tie_codes = allocate_cms_units(timed_mins_by_code)
+        timed_units_map, tie_codes = allocate_cms_units(
+            timed_mins_by_code,
+            preferred_tie_codes=preferred_tie_codes,
+        )
     else:
         timed_units_map = allocate_ama_units(timed_mins_by_code)
         tie_codes = ()

@@ -49,6 +49,22 @@ async def get_oltp_session(request: Request) -> AsyncIterator[AsyncSession]:
             raise
 
 
+async def get_job_session(request: Request) -> AsyncIterator[AsyncSession]:
+    """Yield a transactional Job AsyncSession bound to the isolated 60s batch/review pool."""
+    factory: async_sessionmaker[AsyncSession] = getattr(
+        request.app.state,
+        "job_session_factory",
+        request.app.state.oltp_session_factory,
+    )
+    async with factory() as session:
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+
+
 def get_password_service(request: Request) -> PasswordService:
     svc: PasswordService = request.app.state.password_service
     return svc
