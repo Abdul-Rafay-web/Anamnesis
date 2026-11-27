@@ -21,8 +21,10 @@ from anamnesis.config import Settings, get_settings
 from anamnesis.db.redis import create_redis_client
 from anamnesis.db.session import create_oltp_engine
 from anamnesis.gateway.outbox import SessionOutbox
+from anamnesis.nlp.link import ConceptLinker, TwoTierEmbeddingCache
 from anamnesis.nlp.pipeline import FastClinicalNlpProcessor, SqlEntityPersistence
 from anamnesis.nlp.redact import SessionPhiRedactor
+from anamnesis.nlp.retrieve import PostgresHybridRetriever
 from anamnesis.observability.logging import configure_logging
 from anamnesis.security.crypto import EnvelopeCipher
 from anamnesis.streaming.consumer import (
@@ -68,10 +70,16 @@ async def run_nlp_worker(
     )
     cipher = EnvelopeCipher.from_base64(cfg.security.master_kek_b64.get_secret_value())
     redactor = SessionPhiRedactor(redis=redis_client)
+    emb_cache = TwoTierEmbeddingCache(redis=redis_client)
+    linker = ConceptLinker(cache=emb_cache)
+    retriever = PostgresHybridRetriever(session_factory)
     nlp_processor = FastClinicalNlpProcessor(
         executor,
         redactor=redactor,
         persistence=SqlEntityPersistence(session_factory, cipher),
+        linker=linker,
+        retriever=retriever,
+        emit_settings=cfg.emit,
         pending_timeout_ms=cfg.emit.pending_timeout_ms,
         max_pending_turns=cfg.emit.max_pending_turns,
     )

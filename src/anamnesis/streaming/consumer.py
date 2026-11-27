@@ -340,6 +340,7 @@ class ShardConsumer:
             block=self._block_ms,
         )
         if not batch:
+            await self.drain_stability_timers(lease)
             return 0
 
         processed = 0
@@ -348,7 +349,53 @@ class ShardConsumer:
                 parsed = parse_shard_entry(raw_id, raw_fields)
                 await self._handle_and_ack(lease, parsed, quiet_mode=quiet_mode)
                 processed += 1
+        await self.drain_stability_timers(lease)
         return processed
+
+    async def drain_stability_timers(
+        self,
+        lease: ShardLease,
+        *,
+        now_ms: int | None = None,
+    ) -> int:
+        """Flush matured 800ms min-heap stability cards into fenced state and SessionOutbox."""
+        flush_fn = getattr(self._processor, "flush_due_cards", None)
+        if flush_fn is None:
+            return 0
+
+        matured = await flush_fn(now_ms=now_ms)
+        for sess_uuid, item_fence, dedup_id, payload, tracked_card in matured:
+            eff_fence = max(lease.fence_token, int(item_fence))
+            snap = await self._state_store.load(sess_uuid)
+            cards_copy = dict(snap.active_cards)
+            ckey = f"{tracked_card.code_system}:{tracked_card.code}"
+            if payload.get("superseded_code"):
+                sup_key = f"{tracked_card.code_system}:{payload['superseded_code']}"
+                if sup_key in cards_copy:
+                    sup_dict = dict(cards_copy[sup_key])
+                    sup_dict["status"] = "superseded"
+                    sup_dict["superseded_by"] = tracked_card.code
+                    cards_copy[sup_key] = sup_dict
+            cards_copy[ckey] = tracked_card.to_dict()
+            updated_snap = SessionStateSnapshot(
+                session_id=snap.session_id,
+                last_processed_seq=snap.last_processed_seq,
+                fence_token=eff_fence,
+                quiet_mode=snap.quiet_mode,
+                speaker_roles=dict(snap.speaker_roles),
+                recent_segments=snap.recent_segments,
+                pending_questions=list(snap.pending_questions),
+                active_cards=cards_copy,
+                running_services=list(snap.running_services),
+            )
+            await self._state_store.commit(sess_uuid, updated_snap)
+            await self._outbox.publish(
+                sess_uuid,
+                payload,
+                fence_token=eff_fence,
+                dedup_id=dedup_id,
+            )
+        return len(matured)
 
     async def _handle_and_ack(
         self,

@@ -72,6 +72,7 @@ jobs:
           uv run alembic upgrade head
           uv run python -m scripts.load_icd10
           uv run python -m scripts.load_cpt_labels
+          uv run python -m scripts.build_embeddings
 
       - name: Run unit & integration test suites
         run: uv run pytest -v
