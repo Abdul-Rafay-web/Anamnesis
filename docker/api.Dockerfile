@@ -1,10 +1,10 @@
-# Multi-stage hardened non-root Dockerfile for Anamnesis stateless REST API & Workspace
+# Multi-stage hardened non-root Dockerfile for Anamnesis Cloud Deployment (API + UI + WS Gateway)
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS builder
 
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock README.md alembic.ini ./
 COPY src ./src
 COPY web ./web
 COPY scripts ./scripts
@@ -30,8 +30,7 @@ COPY --from=builder --chown=10001:10001 /app /app
 USER 10001:10001
 EXPOSE 8000
 
-HEALTHCHECK --interval=10s --timeout=2s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=1)"]
+HEALTHCHECK --interval=15s --timeout=3s --retries=3 \
+    CMD ["python", "-c", "import os, urllib.request; p = os.environ.get('PORT', '8000'); urllib.request.urlopen(f'http://127.0.0.1:{p}/healthz', timeout=2)"]
 
-CMD ["uvicorn", "anamnesis.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
-
+CMD ["python", "-m", "scripts.prod_bootstrap"]

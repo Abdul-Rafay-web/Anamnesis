@@ -4,9 +4,37 @@ from __future__ import annotations
 
 from functools import lru_cache
 from typing import Any, Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import BaseModel, ConfigDict, Field, PostgresDsn, RedisDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def normalize_cloud_pg_url(raw: Any) -> Any:
+    """Upgrade raw Neon/Railway/Supabase postgres:// URLs & sslmode=require for asyncpg."""
+    if not isinstance(raw, str) or not raw.strip():
+        return raw
+    url = raw.strip()
+    if url.startswith("postgres://"):
+        url = "postgresql+asyncpg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+
+    parts = urlsplit(url)
+    if not parts.query:
+        return url
+    cleaned_q: list[tuple[str, str]] = []
+    for k, v in parse_qsl(parts.query, keep_blank_values=True):
+        if k == "channel_binding":
+            continue
+        if k == "sslmode":
+            cleaned_q.append(("ssl", v))
+        else:
+            cleaned_q.append((k, v))
+    return urlunsplit(
+        (parts.scheme, parts.netloc, parts.path, urlencode(cleaned_q), parts.fragment)
+    )
+
 
 _DEFAULT_OLTP_DSN = "postgresql+asyncpg://anamnesis_app:app_dev_pw@localhost:5432/anamnesis"
 _DEFAULT_MIGRATION_DSN = (
@@ -32,6 +60,17 @@ class DatabaseSettings(BaseModel):
     job_max_overflow: int = Field(default=2, ge=0, le=25)
     job_statement_timeout_ms: int = Field(default=60000, ge=1000, le=600000)
     min_pgvector_version: tuple[int, int, int] = (0, 8, 0)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_urls(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        for key in ("oltp_url", "job_url", "migration_url"):
+            if key in out:
+                out[key] = normalize_cloud_pg_url(out[key])
+        return out
 
 
 class RedisSettings(BaseModel):

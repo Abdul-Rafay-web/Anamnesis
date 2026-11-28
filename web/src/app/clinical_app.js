@@ -1076,7 +1076,8 @@ async function startAmbientAudioPipeline(audioCtx, micSource) {
   appState.muteGainNode = muteGain;
 
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const ws = new WebSocket(`${proto}//${window.location.host}/v1/ws/sessions/${appState.activeSession.id}`);
+  const wsBase = API_BASE ? API_BASE.replace(/^http/i, "ws") : `${proto}//${window.location.host}`;
+  const ws = new WebSocket(`${wsBase}/v1/ws/sessions/${appState.activeSession.id}`);
   ws.binaryType = "arraybuffer";
   appState.liveWs = ws;
 
