@@ -22,9 +22,11 @@ from anamnesis.api.deps import (
     get_session_repo,
     require_roles,
 )
+from anamnesis.billing.ledger import ServiceLedgerRepository
 from anamnesis.db.models import (
     AuditLogORM,
     CandidateORM,
+    CodeORM,
     CodeSetORM,
     EntityORM,
     PatientORM,
@@ -62,6 +64,10 @@ from anamnesis.nlp.rerank import BatchedCrossEncoderReranker
 from anamnesis.nlp.retrieve import PostgresHybridRetriever
 from anamnesis.nlp.services import detect_clinician_service_boundary
 from anamnesis.observability.context import get_request_id
+from anamnesis.review.soap_generator import (
+    estimate_billing_line_dollars,
+    generate_clinical_soap_note,
+)
 from anamnesis.security.crypto import EnvelopeCipher
 from anamnesis.streaming.consumer import HydratedSegment
 from anamnesis.streaming.executor import InferenceExecutor
@@ -921,9 +927,12 @@ async def analyze_persisted_gateway_segment(
     finally:
         executor.shutdown(wait=False)
 
+    # Never trigger on explicit PATIENT turns; allow UNKNOWN turns (e.g., solo mic before
+    # diarization splits 2 voices) when an explicit clinician transition phrase is spoken.
+    effective_svc_role = SpeakerRole.CLINICIAN if seg.role == SpeakerRole.UNKNOWN else seg.role
     service_proposals = detect_clinician_service_boundary(
         text=turn_out.redacted_text,
-        speaker_role=seg.role,
+        speaker_role=effective_svc_role,
         discipline=sess.discipline,
         segment_id=str(segment_id),
         segment_start_ms=int(seg.start_ms),
@@ -950,4 +959,158 @@ async def analyze_persisted_gateway_segment(
             if first_proposal is not None
             else None
         ),
+    }
+
+
+class SoapNoteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    as_of_ms: int | None = Field(default=None, ge=0)
+
+
+@router.post("/v1/sessions/{session_id}/soap-note")
+async def generate_session_soap_and_signoff_summary(
+    session_id: UUID,
+    payload: SoapNoteRequest,
+    request: Request,
+    principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(require_roles(UserRole.CLINICIAN, UserRole.ASSISTANT, UserRole.ADMIN)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_oltp_session)],
+) -> dict[str, Any]:
+    """Generate a complete Groq SOAP note + detected diagnoses + itemized billing summary."""
+    sess = await _get_owned_session_orm(db, session_id, principal)
+
+    payer = await db.get(PayerORM, sess.payer_id) if sess.payer_id else None
+    payer_name = payer.name if payer is not None else "Standard Insurance"
+
+    segs = (
+        (
+            await db.execute(
+                select(SegmentORM)
+                .where(SegmentORM.session_id == session_id)
+                .order_by(SegmentORM.seq.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    redacted_turns = [
+        {"role": s.role.value, "text": s.text_redacted, "start_ms": str(s.start_ms)} for s in segs
+    ]
+
+    denied_rows = (
+        (
+            await db.execute(
+                select(EntityORM.span_text).where(
+                    EntityORM.session_id == session_id,
+                    EntityORM.eligible.is_(False),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    denied_findings = list(denied_rows)
+
+    sug_rows = (
+        await db.execute(
+            select(SuggestionORM, CodeORM.label)
+            .outerjoin(
+                CodeORM,
+                (CodeORM.code_system == SuggestionORM.code_system)
+                & (CodeORM.code == SuggestionORM.code),
+            )
+            .where(SuggestionORM.session_id == session_id)
+            .order_by(SuggestionORM.is_primary.desc(), SuggestionORM.confidence.desc())
+        )
+    ).all()
+
+    diagnoses: list[dict[str, Any]] = []
+    for sug, code_label in sug_rows:
+        diagnoses.append(
+            {
+                "id": str(sug.id),
+                "code": sug.code,
+                "label": code_label or sug.code,
+                "status": sug.status.value,
+                "is_primary": bool(sug.is_primary),
+                "confidence": round(float(sug.confidence), 3),
+                "evidence_quote": sug.evidence_quote,
+            }
+        )
+
+    active_diagnoses = [d for d in diagnoses if d["status"] != CardStatus.DECLINED.value]
+
+    ledger = ServiceLedgerRepository(db)
+    preview = await ledger.compute_preview(
+        session_id=session_id,
+        as_of_ms=payload.as_of_ms if payload.as_of_ms is not None else int(sess.audio_ms),
+    )
+    raw_lines = [
+        {
+            "cpt_code": ln.cpt_code,
+            "is_timed": ln.is_timed,
+            "minutes": ln.minutes,
+            "units": ln.units,
+            "modifiers": list(ln.modifiers),
+            "diagnosis_pointers": [
+                {"pointer": ptr, "icd_code": icd} for ptr, icd in ln.diagnosis_pointers
+            ],
+        }
+        for ln in preview.lines
+    ]
+    enriched_lines, estimated_total_usd = estimate_billing_line_dollars(raw_lines)
+
+    soap = await generate_clinical_soap_note(
+        groq_settings=request.app.state.settings.groq,
+        discipline=sess.discipline.value,
+        payer_name=payer_name,
+        timed_rule=preview.timed_rule.value,
+        redacted_turns=redacted_turns,
+        diagnoses=active_diagnoses,
+        denied_findings=denied_findings,
+        billing_lines=enriched_lines,
+        total_minutes=preview.total_timed_minutes,
+    )
+
+    return {
+        "session_id": str(session_id),
+        "visit_summary": {
+            "discipline": sess.discipline.value,
+            "status": sess.status.value,
+            "duration_ms": max(int(sess.audio_ms), payload.as_of_ms or 0),
+            "turns_count": len(segs),
+            "payer_name": payer_name,
+        },
+        "soap": {
+            "chief_complaint": soap.chief_complaint,
+            "subjective": soap.subjective,
+            "objective": soap.objective,
+            "assessment": soap.assessment,
+            "plan": soap.plan,
+            "generated_by_ai": soap.generated_by_ai,
+        },
+        "diagnoses": diagnoses,
+        "denied_findings": sorted(set(denied_findings)),
+        "billing": {
+            "payer_name": payer_name,
+            "timed_rule": preview.timed_rule.value,
+            "total_timed_minutes": preview.total_timed_minutes,
+            "total_timed_units": preview.total_timed_units,
+            "estimated_total_usd": estimated_total_usd,
+            "lines": enriched_lines,
+            "tie_broken_codes": list(preview.tie_broken_codes),
+            "active_services": [
+                {
+                    "id": str(s.id),
+                    "cpt_code": s.cpt_code,
+                    "status": s.status.value,
+                    "start_ms": s.start_ms,
+                    "end_ms": s.end_ms,
+                }
+                for s in preview.active_services
+            ],
+        },
     }

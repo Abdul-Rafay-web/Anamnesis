@@ -1009,24 +1009,246 @@
   font-size: 0.84rem;
 }
 
-/* REVIEW & CAPSULE */
-.review-layout {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
+/* INTERACTIVE SOAP NOTE, FINDINGS & ITEMIZED BILL SIGN-OFF STUDIO */
+.signoff-hero-card {
+  background: var(--bg-obsidian);
+  color: #FAF9F6;
+  border-radius: 26px;
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.35rem;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.signoff-hero-left {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.signoff-hero-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(100px, 1fr));
+  gap: 0.7rem;
+}
+
+.signoff-kpi-tile {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 0.75rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.signoff-kpi-tile.accent {
+  background: rgba(124, 224, 195, 0.14);
+  border-color: rgba(124, 224, 195, 0.32);
+}
+
+.signoff-kpi-tile span {
+  font-size: 0.7rem;
+  color: #9EB0A8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.signoff-kpi-tile strong {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: #FAF9F6;
+}
+
+.signoff-kpi-tile.accent strong {
+  color: #7CE0C3;
+}
+
+.signoff-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.35rem;
   align-items: start;
 }
 
-.capsule-certificate {
-  background: var(--bg-obsidian);
-  color: var(--ink-on-dark-1);
-  border-radius: 22px;
-  padding: 1.35rem;
-  font-family: var(--font-mono);
+.signoff-right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.soap-loading-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: var(--emerald-wash);
+  color: var(--emerald);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.soap-cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.soap-section-card {
+  background: var(--bg-canvas);
+  border: 1px solid var(--line-soft);
+  border-radius: 20px;
+  padding: 1rem 1.15rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.soap-section-card:focus-within {
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 4px var(--emerald-wash);
+  background: var(--bg-card);
+}
+
+.soap-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.soap-card-head strong {
+  display: block;
+  font-size: 0.96rem;
+  color: var(--ink-1);
+}
+
+.soap-card-head span {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--ink-3);
+}
+
+.soap-letter {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.soap-s .soap-letter { background: var(--emerald); color: #FAF9F6; }
+.soap-o .soap-letter { background: var(--terracotta); color: #FAF9F6; }
+.soap-a .soap-letter { background: #1B3A32; color: #7CE0C3; }
+.soap-p .soap-letter { background: var(--ochre); color: #FAF9F6; }
+
+.soap-textarea {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink-1);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  line-height: 1.62;
+  resize: vertical;
+  outline: none;
+}
+
+.denied-summary-box {
+  background: var(--crimson-wash);
+  border-radius: 16px;
+  padding: 0.85rem 1rem;
+}
+
+.invoice-lines-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.invoice-line-card {
+  background: var(--bg-canvas);
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  padding: 0.9rem 1.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.invoice-line-amount {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.invoice-line-amount strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--ink-1);
+}
+
+.invoice-line-amount span {
   font-size: 0.74rem;
-  max-height: 360px;
-  overflow: auto;
-  margin: 0;
+  color: var(--ink-3);
+}
+
+.invoice-total-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.15rem;
+  border-radius: 18px;
+  background: var(--emerald-wash);
+  border: 1px solid rgba(12, 74, 62, 0.14);
+}
+
+.invoice-grand-total {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--emerald);
+  letter-spacing: -0.02em;
+}
+
+.signed-receipt-card {
+  background: var(--bg-obsidian);
+  color: #FAF9F6;
+  border-radius: 24px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.receipt-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.receipt-meta-cell {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 0.7rem 0.9rem;
+}
+
+.receipt-meta-cell span {
+  display: block;
+  font-size: 0.7rem;
+  color: #9EB0A8;
+}
+
+.receipt-meta-cell strong {
+  font-size: 0.92rem;
+  color: #FAF9F6;
 }
 
 /* MODALS */
@@ -1056,7 +1278,8 @@
   .dual-timer-deck,
   .visit-journey-bar,
   .sanctuary-grid,
-  .review-layout {
+  .signoff-grid,
+  .signoff-hero-kpis {
     grid-template-columns: 1fr;
   }
   .encounter-topbar {

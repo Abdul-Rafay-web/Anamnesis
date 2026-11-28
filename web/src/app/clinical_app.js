@@ -1,19 +1,18 @@
 /**
- * UI 2 — Full Authenticated Clinical App Controller (`web/src/app/clinical_app.js`).
+ * Clinical Workspace Controller (`web/src/app/clinical_app.js`).
  *
- * Doctor + Patient Clear Encounter Room Architecture:
- *   1. Server-side Deepgram Nova-3 Medical (no doctor API key prompts):
- *      Mic -> AnalyserNode (60fps voice meter) + 31-tap FIR AudioWorklet (`pcm16_worklet.js`)
- *      -> muted GainNode sink (guarantees Chromium/Firefox pull audio quanta continuously!)
- *      -> 3,200B 16 kHz PCM16 binary frames -> WS /v1/ws/sessions/{id} -> Deepgram Nova-3 Medical.
- *   2. Two completely separate monotonic stopwatches:
- *      - Visit Recording Clock (`#visitRecordingClock`): ticks live the instant recording starts.
- *      - Specific Treatment Activity Clock (`#activeActivityClock` + per-pad timers): ticks ONLY
- *        for the active hands-on CPT therapy service, cleanly separated from intake conversation.
- *   3. Zero-lag Live Conversation Feed:
- *      - `transcript.interim` renders a live pulsing bubble directly inside `#liveTranscriptFeed`.
- *      - `transcript.final` appends immediately, then runs `/segments/{id}/analyze` for PHI redaction,
- *        ICD-10 diagnosis cards, and clinician-gated therapy activity detection.
+ * Clean, clinician-first workflow:
+ *   1. Schedule -> Confirm Patient Consent -> Encounter Room.
+ *   2. Live Encounter Room:
+ *      - Visit Recording (`#visitRecordingClock`): captures live voice continuously while
+ *        diagnoses & voice-detected activity transitions run in parallel.
+ *      - Separate Treatment Activity Timer (`#activeActivityClock`): counts hands-on therapy
+ *        independently; selecting a new activity automatically stops the previous one cleanly.
+ *      - Ending/Stopping Recording stops any open activity timer and transitions directly to
+ *        the interactive SOAP Note, Confirmed Findings & Itemized Insurance Bill Sign-Off studio.
+ *   3. Interactive Sign-Off Studio:
+ *      - Editable S / O / A / P clinical note cards + Confirmed Diagnoses + Itemized Bill +
+ *        Digital Sign-Off receipt (zero raw JSON or technical vendor labels exposed).
  */
 
 const API_BASE = window.ANAMNESIS_API_BASE || "";
@@ -23,6 +22,8 @@ const CPT_LABELS = {
   "97140": "Manual Therapy",
   "97116": "Gait Training",
   "97530": "Therapeutic Activities",
+  "97112": "Neuromuscular Re-education",
+  "97535": "Self-Care Training",
 };
 
 const appState = {
@@ -36,20 +37,20 @@ const appState = {
   patients: [],
   sessions: [],
   activeSession: null,
-  // Monotonic visit recording clock (in ms)
   visitRecordingMs: 0,
   lastTickPerfMs: 0,
   paused: false,
   quietMode: false,
   suggestions: [],
   transcript: [],
-  liveInterim: null, // { role, speaker, text }
+  liveInterim: null,
   billingPreview: null,
+  signoffData: null,
   lastCapsule: null,
   pendingConsentSessionId: null,
-  // Live microphone & Deepgram WebSocket state
+  // Live microphone & stream state
   isRecording: false,
-  recordingMode: null, // "deepgram" | "webspeech"
+  recordingMode: null,
   liveWs: null,
   micStream: null,
   audioCtx: null,
@@ -69,6 +70,24 @@ function formatMmSs(ms) {
   return `${mins}:${secs}`;
 }
 
+function formatUsd(amount) {
+  return `$${Number(amount || 0).toFixed(2)}`;
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function formatSpeakerDisplay(role) {
+  if (role === "clinician") return "Doctor";
+  if (role === "patient") return "Patient";
+  return "Speaker";
+}
+
 function setPipelineStatus(text) {
   const el = document.getElementById("pipelineActivityText");
   if (el) el.textContent = text;
@@ -81,7 +100,7 @@ function showBanner(message, type = "ok") {
   el.className = `toast-bar ${type === "error" ? "error" : ""}`;
   el.classList.remove("hidden");
   clearTimeout(showBanner._timer);
-  showBanner._timer = setTimeout(() => el.classList.add("hidden"), 6000);
+  showBanner._timer = setTimeout(() => el.classList.add("hidden"), 5500);
 }
 
 function showAuthAlert(message, type = "error") {
@@ -136,7 +155,7 @@ function startLiveMicWaveformLoop() {
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    const bars = 32;
+    const bars = 28;
     const gap = w / bars;
     const mid = h / 2;
 
@@ -153,7 +172,7 @@ function startLiveMicWaveformLoop() {
         ctx.fill();
       }
       const lvl = document.getElementById("micLevelLabel");
-      if (lvl) lvl.textContent = energy / bars > 0.06 ? "Hearing Voice" : "Listening...";
+      if (lvl) lvl.textContent = energy / bars > 0.05 ? "Voice" : "Listening";
       requestAnimationFrame(draw);
     } else {
       for (let i = 0; i < bars; i++) {
@@ -163,7 +182,7 @@ function startLiveMicWaveformLoop() {
         ctx.fill();
       }
       const lvl = document.getElementById("micLevelLabel");
-      if (lvl) lvl.textContent = appState.paused ? "Paused" : "Mic Idle";
+      if (lvl) lvl.textContent = appState.paused ? "Paused" : "Idle";
     }
   }
   requestAnimationFrame(draw);
@@ -244,16 +263,15 @@ function updateJourneySteps() {
 }
 
 function updateDualTimersUi() {
-  // 1. VISIT RECORDING CLOCK (always independent!)
   const visitClk = document.getElementById("visitRecordingClock");
   if (visitClk) visitClk.textContent = formatMmSs(appState.visitRecordingMs);
 
   const recCap = document.getElementById("recordingStateCaption");
   if (recCap) {
-    if (appState.paused) recCap.textContent = "Paused (excluded from billing)";
-    else if (appState.isRecording) recCap.textContent = "Recording live conversation";
-    else if (appState.visitRecordingMs > 0) recCap.textContent = "Recording stopped (resume anytime)";
-    else recCap.textContent = "Press Start Recording to begin";
+    if (appState.paused) recCap.textContent = "Paused (excluded)";
+    else if (appState.isRecording) recCap.textContent = "Listening live";
+    else if (appState.visitRecordingMs > 0) recCap.textContent = "Paused / ended";
+    else recCap.textContent = "Ready";
   }
 
   const orb = document.getElementById("micIndicator");
@@ -264,9 +282,8 @@ function updateDualTimersUi() {
   }
 
   const pBtn = document.getElementById("pauseToggleBtn");
-  if (pBtn) pBtn.textContent = appState.paused ? "Resume Visit" : "Pause Break";
+  if (pBtn) pBtn.textContent = appState.paused ? "Resume Visit" : "Pause Visit";
 
-  // 2. SEPARATE TREATMENT ACTIVITY CLOCK & PER-ACTIVITY PAD COUNTERS
   const svcs = appState.billingPreview?.active_services || [];
   const running = svcs.find((s) => s.status === "running") || null;
 
@@ -282,20 +299,19 @@ function updateDualTimersUi() {
     const label = CPT_LABELS[running.cpt_code] || "Therapy Activity";
     actCard?.classList.add("activity-running");
     if (actName) actName.textContent = `${label} (${running.cpt_code})`;
-    if (actMeta) actMeta.textContent = `Started at ${formatMmSs(running.start_ms)} · Running independently from visit talk time`;
+    if (actMeta) actMeta.textContent = `Started at ${formatMmSs(running.start_ms)} · Tap another activity to switch automatically`;
     if (actClk) actClk.textContent = formatMmSs(elapsedMs);
-    if (actState) actState.textContent = appState.paused ? "Activity Paused (Break)" : "Activity Timer Running";
+    if (actState) actState.textContent = appState.paused ? "Paused" : "Active";
     stopBtn?.classList.remove("hidden");
   } else {
     actCard?.classList.remove("activity-running");
     if (actName) actName.textContent = "No activity running";
-    if (actMeta) actMeta.textContent = "Conversation / intake only — tap an activity below when hands-on treatment starts";
+    if (actMeta) actMeta.textContent = "Select a therapy activity below when hands-on care begins";
     if (actClk) actClk.textContent = "00:00";
-    if (actState) actState.textContent = "Activity Timer Idle";
+    if (actState) actState.textContent = "Idle";
     stopBtn?.classList.add("hidden");
   }
 
-  // Update individual cumulative clock displayed on each of the 4 activity pads
   const totalsByCpt = {};
   for (const s of svcs) {
     const endMs = s.end_ms != null ? Number(s.end_ms) : Math.max(Number(s.start_ms), appState.visitRecordingMs);
@@ -317,14 +333,12 @@ function ensureClockTickerRunning() {
     appState.lastTickPerfMs = now;
 
     const hasRunningActivity = (appState.billingPreview?.active_services || []).some((s) => s.status === "running");
-    // Tick visit clock whenever recording OR when a therapy activity timer is actively running (and not paused)
     if (!appState.paused && (appState.isRecording || hasRunningActivity)) {
       appState.visitRecordingMs += delta;
       updateDualTimersUi();
 
-      // Refresh backend billing preview every 15 seconds while a therapy activity is running
       appState.billingSyncCounter += delta;
-      if (hasRunningActivity && appState.billingSyncCounter >= 15_000) {
+      if (hasRunningActivity && appState.billingSyncCounter >= 12_000) {
         appState.billingSyncCounter = 0;
         refreshBillingPreviewOnly();
       }
@@ -348,13 +362,13 @@ function syncRecordButtonsUi() {
 
   if (appState.isRecording) {
     heroBtn?.classList.add("recording");
-    if (heroLbl) heroLbl.textContent = "Stop Recording";
+    if (heroLbl) heroLbl.textContent = "End Visit & Draft SOAP";
     if (tag) {
-      tag.textContent = "Live";
+      tag.textContent = "Listening";
       tag.className = "pill pill-terracotta";
     }
     if (asrPill) {
-      asrPill.textContent = appState.recordingMode === "deepgram" ? "● Deepgram Live" : "● Speech Live";
+      asrPill.textContent = "● Ambient Listening";
       asrPill.style.background = "rgba(224, 114, 74, 0.25)";
       asrPill.style.color = "#FFD3C2";
     }
@@ -366,7 +380,7 @@ function syncRecordButtonsUi() {
       tag.className = "pill";
     }
     if (asrPill) {
-      asrPill.textContent = appState.asrStatus.deepgram_configured ? "Deepgram Ready" : "Speech Ready";
+      asrPill.textContent = "Ready to Listen";
       asrPill.style.background = "rgba(124, 224, 195, 0.16)";
       asrPill.style.color = "#7CE0C3";
     }
@@ -376,7 +390,7 @@ function syncRecordButtonsUi() {
 }
 
 function switchView(viewName) {
-  const map = { queue: "viewQueue", live: "viewLive", review: "viewReview", audit: "viewAudit" };
+  const map = { queue: "viewQueue", live: "viewLive", review: "viewReview" };
   Object.entries(map).forEach(([k, id]) => {
     document.getElementById(id)?.classList.toggle("hidden", k !== viewName);
   });
@@ -384,8 +398,7 @@ function switchView(viewName) {
     btn.classList.toggle("active", btn.getAttribute("data-view") === viewName);
   });
   if (viewName === "live") startLiveMicWaveformLoop();
-  if (viewName === "review" && appState.activeSession) loadReviewDrawer();
-  if (viewName === "audit") loadAuditLedger();
+  if (viewName === "review" && appState.activeSession) loadSignoffAndSoapStudio();
 }
 
 async function bootstrapClinic() {
@@ -419,18 +432,18 @@ function renderQueueSelectors() {
 
   if (patSel) {
     patSel.innerHTML = appState.patients.length
-      ? appState.patients.map((p) => `<option value="${p.id}">${p.external_ref}</option>`).join("")
-      : '<option value="">Add a patient MRN below first</option>';
+      ? appState.patients.map((p) => `<option value="${p.id}">${escapeHtml(p.external_ref)}</option>`).join("")
+      : '<option value="">Add a patient Chart ID below first</option>';
   }
   const payerOpts = appState.payers
-    .map((p) => `<option value="${p.id}">${p.name} (${p.timed_rule === "cms_8_minute" ? "CMS 8-Min" : "AMA Midpoint"})</option>`)
+    .map((p) => `<option value="${p.id}">${escapeHtml(p.name)} (${p.timed_rule === "cms_8_minute" ? "Medicare 8-Min" : "Commercial Rule"})</option>`)
     .join("");
   if (payerSel) payerSel.innerHTML = payerOpts;
   if (consentPayerSel) consentPayerSel.innerHTML = payerOpts;
 
   if (csSel) {
     csSel.innerHTML = appState.codeSets
-      .map((cs) => `<option value="${cs.id}">${cs.name.replaceAll("_", " ")}</option>`)
+      .map((cs) => `<option value="${cs.id}">${escapeHtml(cs.name.replaceAll("_", " "))}</option>`)
       .join("");
   }
 }
@@ -446,7 +459,7 @@ function renderSessionsList() {
 
   if (!appState.sessions.length) {
     box.innerHTML =
-      '<div style="padding:1.5rem;text-align:center;color:var(--ink-3);font-size:0.9rem;">No visits scheduled yet. Start your first visit on the left.</div>';
+      '<div style="padding:1.5rem;text-align:center;color:var(--ink-3);font-size:0.9rem;">No visits scheduled today. Start a new visit on the left.</div>';
     return;
   }
 
@@ -455,20 +468,21 @@ function renderSessionsList() {
       const consented = Boolean(s.consent_at && s.payer_id);
       const mrn = patMap[s.patient_id] || s.patient_id.slice(0, 8);
       const payerName = payerMap[s.payer_id] || "Insurance unassigned";
+      const statusLabel = s.status === "finalized" ? "Signed" : s.status === "ended" ? "Ready to Sign" : s.status;
       return `
       <div class="encounter-row-card">
         <div>
-          <div style="display:flex;align-items:center;gap:0.55rem;margin-bottom:0.25rem;">
-            <strong class="mono" style="font-size:0.95rem;">${mrn}</strong>
-            <span class="pill ${s.status === "live" ? "pill-emerald" : s.status === "finalized" ? "pill-ochre" : ""}">${s.status}</span>
+          <div style="display:flex;align-items:center;gap:0.55rem;margin-bottom:0.25rem;flex-wrap:wrap;">
+            <strong class="mono" style="font-size:0.95rem;">${escapeHtml(mrn)}</strong>
+            <span class="pill ${s.status === "live" ? "pill-emerald" : s.status === "finalized" ? "pill-ochre" : ""}">${escapeHtml(statusLabel)}</span>
             ${consented ? '<span class="pill pill-emerald">Consented</span>' : '<span class="pill pill-terracotta">Consent Needed</span>'}
           </div>
           <div style="font-size:0.8rem;color:var(--ink-3);">
-            ${s.discipline.toUpperCase()} &middot; ${payerName} &middot; Recorded ${formatMmSs(s.audio_ms || 0)}
+            ${s.discipline.toUpperCase()} &middot; ${escapeHtml(payerName)} &middot; Duration ${formatMmSs(s.audio_ms || 0)}
           </div>
         </div>
         <button type="button" class="btn ${consented ? "btn-primary" : ""} open-sess-btn" style="min-height:40px;font-size:0.82rem;" data-id="${s.id}">
-          ${consented ? "Open Room →" : "Record Consent"}
+          ${s.status === "finalized" ? "View Chart" : consented ? "Open Room →" : "Confirm Consent"}
         </button>
       </div>`;
     })
@@ -498,11 +512,14 @@ async function activateSessionInRoom(sess) {
   appState.visitRecordingMs = Math.max(0, Number(sess.audio_ms || 0));
   appState.paused = sess.status === "paused";
   appState.liveInterim = null;
+  appState.signoffData = null;
 
   document.getElementById("pauseToggleBtn")?.removeAttribute("disabled");
   document.getElementById("goReviewBtn")?.removeAttribute("disabled");
   document.getElementById("speakerPromptBanner")?.classList.add("hidden");
   document.getElementById("serviceProposalBanner")?.classList.add("hidden");
+  document.getElementById("signedReceiptCard")?.classList.add("hidden");
+  document.getElementById("signoffActionCard")?.classList.remove("hidden");
 
   const patRef =
     appState.patients.find((p) => p.id === sess.patient_id)?.external_ref || sess.patient_id.slice(0, 8);
@@ -510,18 +527,20 @@ async function activateSessionInRoom(sess) {
   const titleEl = document.getElementById("activeVisitTitle");
   const capEl = document.getElementById("activeVisitCaption");
   if (titleEl) titleEl.textContent = patRef;
-  if (capEl) {
-    capEl.textContent = `${payerObj?.name || "Insurance"} · ${sess.discipline.toUpperCase()} Visit`;
-  }
+  if (capEl) capEl.textContent = `${payerObj?.name || "Insurance"} · ${sess.discipline.toUpperCase()} Visit`;
 
   const livePill = document.getElementById("liveStatusPill");
-  if (livePill) livePill.textContent = sess.status.toUpperCase();
+  if (livePill) livePill.textContent = sess.status === "finalized" ? "SIGNED" : sess.status.toUpperCase();
 
   syncRecordButtonsUi();
+  if (sess.status === "finalized") {
+    await refreshActiveSessionData();
+    switchView("review");
+    return;
+  }
+
   switchView("live");
-  setPipelineStatus(
-    'Press "Start Recording" and speak naturally — live transcription appears directly in the conversation below.',
-  );
+  setPipelineStatus("Press Start Recording to listen. Stopping recording ends the visit and drafts your SOAP note & bill.");
   await refreshActiveSessionData();
   if ((appState.billingPreview?.active_services || []).some((s) => s.status === "running")) {
     ensureClockTickerRunning();
@@ -561,22 +580,8 @@ async function refreshActiveSessionData() {
     updateDualTimersUi();
     updateJourneySteps();
   } catch (err) {
-    showBanner(`Sync error: ${err.message}`, "error");
+    showBanner(`Could not refresh visit: ${err.message}`, "error");
   }
-}
-
-function escapeHtml(str) {
-  return String(str || "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function formatSpeakerDisplay(role) {
-  if (role === "clinician") return "Doctor";
-  if (role === "patient") return "Patient";
-  return "Speaker";
 }
 
 function renderTranscript() {
@@ -586,14 +591,14 @@ function renderTranscript() {
   const hasItems = appState.transcript.length > 0 || Boolean(appState.liveInterim?.text);
   if (!hasItems) {
     el.innerHTML =
-      '<div style="padding:1.8rem 0.75rem;text-align:center;color:var(--ink-3);font-size:0.88rem;">Press <strong>Start Recording</strong> above and begin talking with your patient. Spoken words appear here live.</div>';
+      '<div style="padding:1.8rem 0.75rem;text-align:center;color:var(--ink-3);font-size:0.88rem;">Press <strong>Start Recording</strong> above and speak naturally with your patient. Conversation appears here live.</div>';
     return;
   }
 
   const parts = appState.transcript.map((seg) => {
     const pills = (seg.entities || [])
       .map((e) => {
-        const label = e.eligible ? `✓ ${escapeHtml(e.span_text)}` : `✕ ${escapeHtml(e.span_text)} (denied)`;
+        const label = e.eligible ? `✓ ${escapeHtml(e.span_text)}` : `✕ ${escapeHtml(e.span_text)} (ruled out)`;
         return `<span class="pill ${e.eligible ? "pill-emerald" : "pill-crimson"}">${label}</span>`;
       })
       .join("");
@@ -602,7 +607,7 @@ function renderTranscript() {
     return `
       <div class="speech-bubble ${roleCls}">
         <div class="bubble-meta">
-          <button type="button" class="role-toggle-pill" data-seg-id="${seg.id}" data-next-role="${nextRole}" title="Click to switch between Doctor and Patient">
+          <button type="button" class="role-toggle-pill" data-seg-id="${seg.id}" data-next-role="${nextRole}" title="Tap to switch between Doctor and Patient">
             ${formatSpeakerDisplay(seg.role)} ⇄
           </button>
           <span class="mono">${formatMmSs(seg.start_ms)}</span>
@@ -651,7 +656,7 @@ function showSpeakerConfirmBanner(msg) {
   if (speakers.length < 2) return;
   banner.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:0.45rem;width:100%;">
-      <strong style="font-size:0.84rem;">Two voices detected — Who is the Doctor?</strong>
+      <strong style="font-size:0.84rem;">Two voices detected &mdash; Who is the Doctor?</strong>
       <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
         ${speakers
           .map(
@@ -672,7 +677,7 @@ function showSpeakerConfirmBanner(msg) {
         appState.liveWs.send(JSON.stringify({ type: "speaker.confirm", clinician_speaker: sp }));
       }
       banner.classList.add("hidden");
-      showBanner("Speaker roles confirmed — Doctor & Patient bubbles updated.", "ok");
+      showBanner("Speaker roles saved.", "ok");
     });
   });
 }
@@ -691,13 +696,13 @@ function renderCards() {
   if (!listEl) return;
 
   if (appState.quietMode) {
-    listEl.innerHTML = `<div class="dx-floating-card"><strong>Quiet Mode On</strong><p style="margin:0.35rem 0 0;font-size:0.86rem;color:var(--ink-2);">${pending.length} suggested diagnosis card(s) held quietly for end-of-visit review.</p></div>`;
+    listEl.innerHTML = `<div class="dx-floating-card"><strong>Privacy Screen Active</strong><p style="margin:0.35rem 0 0;font-size:0.86rem;color:var(--ink-2);">${pending.length} diagnosis suggestion(s) hidden until sign-off.</p></div>`;
     return;
   }
 
   if (!visible.length) {
     listEl.innerHTML =
-      '<div style="padding:1.8rem 0.75rem;text-align:center;color:var(--ink-3);font-size:0.88rem;">Suggested ICD-10 diagnoses appear here automatically as symptoms are discussed.</div>';
+      '<div style="padding:1.6rem 0.75rem;text-align:center;color:var(--ink-3);font-size:0.88rem;">Detected diagnoses appear here in real time as symptoms are discussed.</div>';
     return;
   }
 
@@ -708,16 +713,16 @@ function renderCards() {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
           <strong class="mono" style="font-size:1.05rem;color:var(--emerald);">${escapeHtml(c.code)}</strong>
           <span class="pill ${c.is_primary ? "pill-emerald" : "pill-ochre"}">
-            ${c.is_primary ? "Primary Diagnosis" : c.status === "accepted" ? "Accepted" : "Needs Review"} &middot; ${Math.round(c.confidence * 100)}%
+            ${c.is_primary ? "Primary" : c.status === "accepted" ? "Confirmed" : "Suggested"} &middot; ${Math.round(c.confidence * 100)}%
           </span>
         </div>
         <div class="dx-quote-pill">&ldquo;${escapeHtml(c.evidence_quote)}&rdquo;</div>
         <div class="dx-btn-row">
           <button type="button" class="btn btn-primary card-act-btn" data-id="${c.id}" data-act="accept">
-            ${c.status === "accepted" ? "✓ Accepted" : "Accept"}
+            ${c.status === "accepted" ? "✓ Confirmed" : "Confirm"}
           </button>
           <button type="button" class="btn card-act-btn" data-id="${c.id}" data-act="primary">
-            ${c.is_primary ? "Primary #1" : "Make Primary"}
+            ${c.is_primary ? "Primary #1" : "Set Primary"}
           </button>
           <button type="button" class="btn btn-danger card-act-btn" data-id="${c.id}" data-act="decline">
             Dismiss
@@ -753,9 +758,11 @@ function showServiceProposalBanner(prop) {
   const bannerEl = document.getElementById("serviceProposalBanner");
   if (!prop || !bannerEl) return;
   const label = CPT_LABELS[prop.cpt_code] || prop.label || "Therapy Activity";
+  const running = (appState.billingPreview?.active_services || []).find((s) => s.status === "running");
+  const actionWord = running && running.cpt_code !== prop.cpt_code ? "Switch Timer" : "Start Timer";
   bannerEl.innerHTML = `
-    <span><strong>Heard ${escapeHtml(label)} (${escapeHtml(prop.cpt_code)})</strong> &mdash; start separate timer?</span>
-    <button type="button" class="btn btn-primary" style="min-height:36px;font-size:0.78rem;" id="confirmDetectedSvcBtn">Start Timer</button>
+    <span><strong>Detected ${escapeHtml(label)} (${escapeHtml(prop.cpt_code)})</strong> &mdash; ${running && running.cpt_code !== prop.cpt_code ? `stop ${escapeHtml(running.cpt_code)} &amp; start?` : "start separate timer?"}</span>
+    <button type="button" class="btn btn-primary" style="min-height:36px;font-size:0.78rem;" id="confirmDetectedSvcBtn">${actionWord}</button>
   `;
   bannerEl.classList.remove("hidden");
   document.getElementById("confirmDetectedSvcBtn")?.addEventListener("click", async () => {
@@ -769,7 +776,7 @@ function renderBillingAndRibbon() {
   if (!prev) return;
 
   const badge = document.getElementById("payerRuleBadge");
-  if (badge) badge.textContent = prev.timed_rule === "cms_8_minute" ? "CMS 8-Min" : "AMA Midpoint";
+  if (badge) badge.textContent = prev.timed_rule === "cms_8_minute" ? "Medicare 8-Min" : "Commercial Rule";
 
   const netEl = document.getElementById("liveNetMin");
   const unitsEl = document.getElementById("liveTotalUnits");
@@ -787,15 +794,12 @@ function renderBillingAndRibbon() {
     if (prev.lines && prev.lines.length) {
       linesBox.innerHTML = prev.lines
         .map((ln) => {
-          const ptrs = (ln.diagnosis_pointers || []).map((p) => p.icd_code).join(", ");
-          const title = CPT_LABELS[ln.cpt_code] || "Therapy Service";
+          const title = CPT_LABELS[ln.cpt_code] || "Therapy Procedure";
           return `
             <div class="billing-line-row">
               <div>
                 <strong>${escapeHtml(title)}</strong> <span class="mono" style="color:var(--emerald);font-size:0.78rem;">${escapeHtml(ln.cpt_code)}</span>
-                <div style="font-size:0.76rem;color:var(--ink-3);">
-                  ${ln.minutes}m billed &middot; Modifiers: ${(ln.modifiers || []).join(", ") || "None"}${ptrs ? ` &middot; Dx: ${escapeHtml(ptrs)}` : ""}
-                </div>
+                <div style="font-size:0.76rem;color:var(--ink-3);">${ln.minutes} min billed &middot; Modifiers: ${(ln.modifiers || []).join(", ") || "None"}</div>
               </div>
               <span class="pill pill-emerald mono">${ln.units} unit${ln.units === 1 ? "" : "s"}</span>
             </div>`;
@@ -810,7 +814,7 @@ function renderBillingAndRibbon() {
               <div>
                 <strong>${escapeHtml(CPT_LABELS[s.cpt_code] || s.cpt_code)}</strong>
                 <div style="font-size:0.76rem;color:var(--ink-3);">
-                  ${formatMmSs(s.start_ms)} &rarr; ${s.end_ms != null ? formatMmSs(s.end_ms) : "running"} (${formatMmSs(durMs)})
+                  ${formatMmSs(s.start_ms)} &rarr; ${s.end_ms != null ? formatMmSs(s.end_ms) : "active"} (${formatMmSs(durMs)})
                 </div>
               </div>
               <span class="pill">${s.status === "running" ? "Running" : "Logged"}</span>
@@ -819,7 +823,7 @@ function renderBillingAndRibbon() {
         .join("");
     } else {
       linesBox.innerHTML =
-        '<div style="font-size:0.84rem;color:var(--ink-3);text-align:center;padding:0.75rem;">No hands-on therapy activities timed yet. Tap an activity pad above to start its timer.</div>';
+        '<div style="font-size:0.84rem;color:var(--ink-3);text-align:center;padding:0.65rem;">No hands-on therapy timed yet. Select an activity above when treatment starts.</div>';
     }
   }
 
@@ -834,26 +838,12 @@ function renderBillingAndRibbon() {
     }
   }
 
-  const ncciBox = document.getElementById("liveNcciBox");
-  if (ncciBox) {
-    if (prev.ncci_warnings && prev.ncci_warnings.length) {
-      ncciBox.innerHTML = prev.ncci_warnings
-        .map(
-          (w) =>
-            `<span class="pill ${w.modifier_indicator === 0 ? "pill-crimson" : "pill-ochre"}" style="margin-top:0.35rem;">Pairing Check: ${w.column1_code} + ${w.column2_code}</span>`,
-        )
-        .join(" ");
-    } else {
-      ncciBox.textContent = "Compliance check clear · No overlapping therapy timers.";
-    }
-  }
-
   const track = document.getElementById("kymoRibbonTrack");
   if (track) {
     const svcs = prev.active_services || [];
     if (!svcs.length) {
       track.innerHTML =
-        '<span style="padding:0 0.9rem;font-size:0.78rem;color:var(--ink-3);">Separate treatment activity blocks appear here once therapy starts</span>';
+        '<span style="padding:0 0.9rem;font-size:0.78rem;color:var(--ink-3);">Hands-on treatment blocks appear here once therapy begins</span>';
     } else {
       const totalSpan = Math.max(
         1,
@@ -876,7 +866,7 @@ async function submitUtterance(role, text) {
   if (!appState.activeSession || !text.trim()) return;
   const startMs = appState.visitRecordingMs;
   const endMs = startMs + 4_500;
-  setPipelineStatus("Analyzing spoken turn for clinical findings and therapy cues...");
+  setPipelineStatus("Updating conversation and checking clinical findings...");
   try {
     const res = await apiFetch(`/v1/sessions/${appState.activeSession.id}/utterance`, {
       method: "POST",
@@ -887,27 +877,67 @@ async function submitUtterance(role, text) {
     const cardsFound = (res.emitted_cards || []).map((c) => c.code);
     setPipelineStatus(
       cardsFound.length
-        ? `Added to conversation — suggested diagnosis: ${cardsFound.join(", ")}.`
-        : "Added to conversation and saved securely.",
+        ? `Added note — detected diagnosis: ${cardsFound.join(", ")}.`
+        : "Added to visit conversation.",
     );
     await refreshActiveSessionData();
   } catch (err) {
     showBanner(err.message, "error");
-    setPipelineStatus(`Could not save turn: ${err.message}`);
   }
 }
 
-async function startServiceTimer(cptCode, startMs, source = "manual") {
+async function stopAnyRunningServiceTimer() {
+  if (!appState.activeSession || !appState.billingPreview) return false;
+  const running = (appState.billingPreview.active_services || []).find((s) => s.status === "running");
+  if (!running) return false;
+  const endMs = Math.max(Number(running.start_ms) + 1_000, appState.visitRecordingMs);
+  appState.visitRecordingMs = endMs;
+  await apiFetch(`/v1/sessions/${appState.activeSession.id}/services/${running.id}/stop`, {
+    method: "POST",
+    body: JSON.stringify({ end_ms: endMs }),
+  });
+  return true;
+}
+
+async function startServiceTimer(cptCode, requestedStartMs, source = "manual") {
   if (!appState.activeSession) return;
-  const effectiveStart = Math.max(0, Math.round(startMs));
+  const svcs = appState.billingPreview?.active_services || [];
+  const running = svcs.find((s) => s.status === "running");
+
+  // If clicking the exact same already-running activity pill -> toggle/stop it cleanly!
+  if (running && running.cpt_code === cptCode && source === "manual") {
+    try {
+      await stopAnyRunningServiceTimer();
+      showBanner(`Stopped ${CPT_LABELS[cptCode] || cptCode}.`, "ok");
+      await refreshActiveSessionData();
+      stopClockTickerIfIdle();
+    } catch (err) {
+      showBanner(err.message, "error");
+    }
+    return;
+  }
+
+  // Guarantee start_ms is strictly greater than any running start_ms or previously closed end_ms
+  // so switching to a new activity ALWAYS atomically stops the previous one with zero conflict!
+  let minAllowedMs = 0;
+  for (const s of svcs) {
+    if (s.status === "running") minAllowedMs = Math.max(minAllowedMs, Number(s.start_ms) + 1_000);
+    if (s.end_ms != null) minAllowedMs = Math.max(minAllowedMs, Number(s.end_ms));
+  }
+  const effectiveStart = Math.max(Math.round(requestedStartMs), appState.visitRecordingMs, minAllowedMs);
+  appState.visitRecordingMs = effectiveStart;
+
   try {
     await apiFetch(`/v1/sessions/${appState.activeSession.id}/services/start`, {
       method: "POST",
       body: JSON.stringify({ cpt_code: cptCode, start_ms: effectiveStart, source }),
     });
     const label = CPT_LABELS[cptCode] || cptCode;
-    showBanner(`Started ${label} (${cptCode}) timer.`, "ok");
-    setPipelineStatus(`${label} (${cptCode}) timer running separately from visit recording.`);
+    const switchedMsg = running
+      ? `Stopped ${CPT_LABELS[running.cpt_code] || running.cpt_code} and started ${label}.`
+      : `Started ${label} timer.`;
+    showBanner(switchedMsg, "ok");
+    setPipelineStatus(`${label} timer active while ambient listening continues in parallel.`);
     await refreshActiveSessionData();
     ensureClockTickerRunning();
   } catch (err) {
@@ -931,7 +961,6 @@ function stopLiveRecording(finalizeSession = false) {
   }
   if (appState.liveWs) {
     try {
-      // Only send `finalize` when actually finishing the visit — NOT when temporarily stopping the mic!
       if (finalizeSession && appState.liveWs.readyState === WebSocket.OPEN) {
         appState.liveWs.send(JSON.stringify({ type: "finalize" }));
       }
@@ -973,16 +1002,29 @@ function stopLiveRecording(finalizeSession = false) {
   startLiveMicWaveformLoop();
 }
 
+async function endVisitAndGoToSignOff() {
+  if (!appState.activeSession) return;
+  stopLiveRecording(true);
+  try {
+    await stopAnyRunningServiceTimer();
+  } catch {
+    /* ignore if no running timer */
+  }
+  stopClockTickerIfIdle();
+  await refreshActiveSessionData();
+  switchView("review");
+}
+
 async function startBrowserWebSpeechFallback() {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-    setPipelineStatus("Microphone active — Deepgram is required in this browser for automatic speech-to-text.");
+    setPipelineStatus("Microphone is active — listening...");
     return;
   }
 
   appState.recordingMode = "webspeech";
   syncRecordButtonsUi();
-  setPipelineStatus("Listening via browser speech recognition — speak clearly into your microphone.");
+  setPipelineStatus("Listening live — speak naturally with your patient.");
 
   const rec = new SpeechRec();
   rec.continuous = true;
@@ -1008,12 +1050,6 @@ async function startBrowserWebSpeechFallback() {
     }
   };
 
-  rec.onerror = (ev) => {
-    if (ev.error !== "no-speech" && ev.error !== "aborted") {
-      setPipelineStatus(`Browser speech notice (${ev.error}).`);
-    }
-  };
-
   rec.onend = () => {
     if (appState.isRecording && appState.recordingMode === "webspeech") {
       try {
@@ -1028,16 +1064,14 @@ async function startBrowserWebSpeechFallback() {
   rec.start();
 }
 
-async function startDeepgramAudioWorkletPipeline(audioCtx, micSource) {
-  appState.recordingMode = "deepgram";
+async function startAmbientAudioPipeline(audioCtx, micSource) {
+  appState.recordingMode = "ambient";
   appState.pcmFramesSent = 0;
   syncRecordButtonsUi();
-  setPipelineStatus(`Connecting encrypted audio stream to Deepgram ${appState.asrStatus.deepgram_model}...`);
+  setPipelineStatus("Connecting live clinical transcription...");
 
   await audioCtx.audioWorklet.addModule("/web/src/audio/pcm16_worklet.js");
   const workletNode = new AudioWorkletNode(audioCtx, "anamnesis-pcm16-worklet");
-  // CRITICAL: Connect through a 0-gain node to audioCtx.destination so Chromium/Firefox
-  // ALWAYS pulls the AudioWorklet render quantum without producing any speaker feedback!
   const muteGain = audioCtx.createGain();
   muteGain.gain.value = 0.0;
   micSource.connect(workletNode);
@@ -1067,7 +1101,7 @@ async function startDeepgramAudioWorkletPipeline(audioCtx, micSource) {
     const msg = JSON.parse(evt.data);
     if (msg.type === "session.ready") {
       wsReady = true;
-      setPipelineStatus(`Live with Deepgram ${appState.asrStatus.deepgram_model} — speak normally, words appear below in real time.`);
+      setPipelineStatus("Listening live — conversation, diagnoses & therapy cues update automatically in parallel.");
     } else if (msg.type === "transcript.interim") {
       appState.liveInterim = {
         role: msg.role || "patient",
@@ -1076,7 +1110,6 @@ async function startDeepgramAudioWorkletPipeline(audioCtx, micSource) {
       };
       renderTranscript();
     } else if (msg.type === "transcript.final") {
-      // Immediately lock the spoken bubble into the conversation feed (0ms perceived delay!)
       appState.liveInterim = null;
       appState.transcript.push({
         id: msg.segment_id,
@@ -1089,7 +1122,6 @@ async function startDeepgramAudioWorkletPipeline(audioCtx, micSource) {
         entities: [],
       });
       renderTranscript();
-      setPipelineStatus("Checking conversation for symptoms and therapy cues...");
 
       try {
         const analysis = await apiFetch(
@@ -1098,13 +1130,11 @@ async function startDeepgramAudioWorkletPipeline(audioCtx, micSource) {
         );
         if (analysis.service_proposal) showServiceProposalBanner(analysis.service_proposal);
         const codes = (analysis.emitted_cards || []).map((c) => c.code);
-        setPipelineStatus(
-          codes.length
-            ? `Suggested diagnosis detected: ${codes.join(", ")}.`
-            : `Live with Deepgram ${appState.asrStatus.deepgram_model} — listening...`,
-        );
-      } catch (err) {
-        setPipelineStatus(`Saved speech turn (${err.message})`);
+        if (codes.length) {
+          setPipelineStatus(`Detected diagnosis: ${codes.join(", ")} — listening continues...`);
+        }
+      } catch {
+        /* non-fatal analysis notice */
       }
       await refreshActiveSessionData();
     } else if (msg.type === "speaker.role_prompt") {
@@ -1112,35 +1142,32 @@ async function startDeepgramAudioWorkletPipeline(audioCtx, micSource) {
     } else if (msg.type === "speaker.roles_updated") {
       await refreshActiveSessionData();
     } else if (msg.type === "gateway.degraded") {
-      showBanner(`Deepgram stream interrupted (${msg.reason}) — switching to fallback speech mode.`, "error");
       ws.close();
       await startBrowserWebSpeechFallback();
     }
   };
 
-  ws.onclose = (ev) => {
+  ws.onclose = () => {
     if (appState.isRecording && !wsReady) {
-      const reason = ev.reason || `code ${ev.code}`;
-      showBanner(`Live transcription disconnected (${reason}). Falling back to browser speech.`, "error");
       startBrowserWebSpeechFallback();
     }
   };
 }
 
-async function toggleRealMicrophoneStream() {
+async function handleRecordHeroClick() {
   if (!appState.activeSession) {
     showBanner("Open a consented visit first.", "error");
     return;
   }
+  // Clicking stop ends the live visit cleanly and transitions straight to SOAP Note & Sign-Off!
   if (appState.isRecording) {
-    stopLiveRecording(false);
-    setPipelineStatus("Recording stopped. Press Resume Recording anytime, or proceed to Finish & Sign.");
+    await endVisitAndGoToSignOff();
     return;
   }
 
   try {
     if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("Microphone access requires http://localhost or HTTPS.");
+      throw new Error("Microphone access requires localhost or HTTPS.");
     }
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
@@ -1160,13 +1187,12 @@ async function toggleRealMicrophoneStream() {
     appState.isRecording = true;
     appState.paused = false;
 
-    // Immediately start the Visit Recording Stopwatch & 60fps mic waveform!
     ensureClockTickerRunning();
     startLiveMicWaveformLoop();
     syncRecordButtonsUi();
 
     if (appState.asrStatus.deepgram_configured) {
-      await startDeepgramAudioWorkletPipeline(audioCtx, micSource);
+      await startAmbientAudioPipeline(audioCtx, micSource);
     } else {
       await startBrowserWebSpeechFallback();
     }
@@ -1176,63 +1202,229 @@ async function toggleRealMicrophoneStream() {
   }
 }
 
-async function loadReviewDrawer() {
-  if (!appState.activeSession) return;
-  try {
-    const rev = await apiFetch(`/v1/sessions/${appState.activeSession.id}/review`);
-    const metaEl = document.getElementById("reviewCageMeta");
-    const listEl = document.getElementById("reviewFindingsList");
-    if (metaEl) {
-      metaEl.textContent = `${rev.llm_review_findings.length} verified finding(s) surfaced · ${rev.caged_rejected_count} ungrounded proposal(s) blocked · ${rev.contradiction_flags.length} contradiction flag(s).`;
-    }
-    if (listEl) {
-      if (!rev.llm_review_findings.length) {
-        listEl.innerHTML =
-          '<div style="font-size:0.86rem;color:var(--ink-3);">All high-confidence findings from this visit have been reviewed.</div>';
-      } else {
-        listEl.innerHTML = rev.llm_review_findings
-          .map(
-            (f) => `
-          <div class="dx-floating-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span><strong class="mono" style="color:var(--emerald);">${escapeHtml(f.code)}</strong> ${escapeHtml(f.label)}</span>
-              <span class="pill pill-emerald">${Math.round(f.confidence * 100)}% Verified</span>
+/* =========================================================================
+ * INTERACTIVE SOAP NOTE, DETECTED FINDINGS & ITEMIZED BILL SIGN-OFF STUDIO
+ * ========================================================================= */
+
+function renderSignoffStudio(data) {
+  appState.signoffData = data;
+  const { visit_summary: vs, soap, diagnoses, denied_findings: denied, billing } = data;
+
+  const patRef =
+    appState.patients.find((p) => p.id === appState.activeSession?.patient_id)?.external_ref || "Patient Visit";
+
+  const headline = document.getElementById("signoffChiefHeadline");
+  const meta = document.getElementById("signoffVisitMeta");
+  const statusPill = document.getElementById("signoffStatusPill");
+  if (headline) headline.textContent = soap.chief_complaint || `${patRef} — Visit Summary`;
+  if (meta) {
+    meta.textContent = `${patRef} · ${billing.payer_name} · ${vs.discipline.toUpperCase()} · ${vs.turns_count} conversation turn(s)`;
+  }
+  if (statusPill) {
+    statusPill.textContent =
+      vs.status === "finalized"
+        ? "✓ Signed & Finalized"
+        : soap.generated_by_ai
+          ? "AI SOAP Note Drafted · Ready to Review"
+          : "Draft Ready for Review";
+  }
+
+  // Top KPI tiles
+  const elDur = document.getElementById("soVisitDur");
+  const elMin = document.getElementById("soBilledMin");
+  const elUnits = document.getElementById("soTotalUnits");
+  const elTotal = document.getElementById("soEstTotal");
+  if (elDur) elDur.textContent = formatMmSs(vs.duration_ms || appState.visitRecordingMs);
+  if (elMin) elMin.textContent = `${billing.total_timed_minutes}m`;
+  if (elUnits) elUnits.textContent = String(billing.total_timed_units);
+  if (elTotal) elTotal.textContent = formatUsd(billing.estimated_total_usd);
+
+  // Editable SOAP Note cards
+  const sEl = document.getElementById("soapSubjective");
+  const oEl = document.getElementById("soapObjective");
+  const aEl = document.getElementById("soapAssessment");
+  const pEl = document.getElementById("soapPlan");
+  if (sEl) sEl.value = soap.subjective || "";
+  if (oEl) oEl.value = soap.objective || "";
+  if (aEl) aEl.value = soap.assessment || "";
+  if (pEl) pEl.value = soap.plan || "";
+
+  // Interactive Confirmed & Detected Diagnoses
+  const activeDx = diagnoses.filter((d) => d.status !== "declined");
+  const dxCount = document.getElementById("soDxCountPill");
+  if (dxCount) dxCount.textContent = `${activeDx.length} active`;
+
+  const dxBox = document.getElementById("signoffDiagnosesList");
+  if (dxBox) {
+    if (!diagnoses.length) {
+      dxBox.innerHTML =
+        '<div style="font-size:0.86rem;color:var(--ink-3);padding:0.75rem 0;">No diagnoses detected from dialogue yet. Use the search box below to add one if needed.</div>';
+    } else {
+      dxBox.innerHTML = diagnoses
+        .map(
+          (d) => `
+          <div class="dx-floating-card ${d.status === "accepted" ? "accepted" : ""}" style="${d.status === "declined" ? "opacity:0.55;" : ""}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+              <div>
+                <strong class="mono" style="color:var(--emerald);font-size:0.98rem;">${escapeHtml(d.code)}</strong>
+                <span style="font-size:0.9rem;font-weight:600;margin-left:6px;">${escapeHtml(d.label)}</span>
+              </div>
+              <span class="pill ${d.is_primary ? "pill-emerald" : d.status === "declined" ? "pill-crimson" : "pill-ochre"}">
+                ${d.is_primary ? "Primary #1" : d.status === "accepted" ? "Included" : d.status === "declined" ? "Excluded" : "Suggested"}
+              </span>
             </div>
-            <div class="dx-quote-pill">&ldquo;${escapeHtml(f.evidence_quote)}&rdquo;</div>
-            <div style="font-size:0.8rem;color:var(--ink-3);">${escapeHtml(f.rationale)}</div>
+            <div class="dx-quote-pill">&ldquo;${escapeHtml(d.evidence_quote)}&rdquo;</div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary so-dx-btn" style="min-height:38px;font-size:0.8rem;" data-id="${d.id}" data-act="accept">
+                ${d.status === "accepted" ? "✓ Included" : "Include"}
+              </button>
+              <button type="button" class="btn so-dx-btn" style="min-height:38px;font-size:0.8rem;" data-id="${d.id}" data-act="primary">
+                ${d.is_primary ? "★ Primary" : "Set Primary"}
+              </button>
+              <button type="button" class="btn btn-danger so-dx-btn" style="min-height:38px;font-size:0.8rem;" data-id="${d.id}" data-act="decline">
+                ${d.status === "declined" ? "Excluded" : "Exclude"}
+              </button>
+            </div>
           </div>`,
-          )
-          .join("");
-      }
+        )
+        .join("");
+
+      dxBox.querySelectorAll(".so-dx-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-id");
+          const act = btn.getAttribute("data-act");
+          if (!appState.activeSession || !id) return;
+          try {
+            await apiFetch(`/v1/sessions/${appState.activeSession.id}/suggestions/${id}/decide`, {
+              method: "POST",
+              body: JSON.stringify({
+                decision: act === "decline" ? "decline" : "accept",
+                is_primary: act === "primary",
+                at_ms: appState.visitRecordingMs,
+              }),
+            });
+            await loadSignoffAndSoapStudio();
+          } catch (err) {
+            showBanner(err.message, "error");
+          }
+        });
+      });
     }
-  } catch (err) {
-    showBanner(err.message, "error");
+  }
+
+  // Ruled-Out Symptoms Strip
+  const deniedWrap = document.getElementById("signoffDeniedWrap");
+  const deniedChips = document.getElementById("signoffDeniedChips");
+  if (deniedWrap && deniedChips) {
+    if (denied && denied.length) {
+      deniedChips.innerHTML = denied
+        .map((span) => `<span class="pill pill-crimson">✕ ${escapeHtml(span)}</span>`)
+        .join("");
+      deniedWrap.classList.remove("hidden");
+    } else {
+      deniedWrap.classList.add("hidden");
+    }
+  }
+
+  // Interactive Itemized Insurance Bill Card
+  const ruleBadge = document.getElementById("soBillRuleBadge");
+  const payerSub = document.getElementById("soBillPayerSubtitle");
+  const unitSum = document.getElementById("soBillUnitSummary");
+  const grandEl = document.getElementById("soBillGrandTotal");
+  if (ruleBadge) ruleBadge.textContent = billing.timed_rule === "cms_8_minute" ? "Medicare 8-Min" : "Commercial Rule";
+  if (payerSub) payerSub.textContent = `${billing.payer_name} · Verified one-on-one therapy time`;
+  if (unitSum) {
+    unitSum.textContent = `${billing.total_timed_units} billable unit${billing.total_timed_units === 1 ? "" : "s"} across ${billing.total_timed_minutes} confirmed minute${billing.total_timed_minutes === 1 ? "" : "s"}`;
+  }
+  if (grandEl) grandEl.textContent = formatUsd(billing.estimated_total_usd);
+
+  const billBox = document.getElementById("signoffBillLines");
+  if (billBox) {
+    if (!billing.lines.length) {
+      billBox.innerHTML =
+        '<div style="padding:1rem;border-radius:14px;background:var(--bg-canvas);color:var(--ink-3);font-size:0.86rem;text-align:center;">Consultation / evaluation visit &mdash; no timed therapy procedures billed yet.</div>';
+    } else {
+      billBox.innerHTML = billing.lines
+        .map((ln) => {
+          const dxTags = (ln.diagnosis_pointers || []).map((p) => p.icd_code).join(", ");
+          return `
+          <div class="invoice-line-card">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+                <strong style="font-size:0.94rem;">${escapeHtml(ln.procedure_name)}</strong>
+                <span class="pill pill-emerald mono">${escapeHtml(ln.cpt_code)}</span>
+              </div>
+              <div style="font-size:0.78rem;color:var(--ink-3);margin-top:0.25rem;">
+                ${ln.minutes} min &middot; ${ln.units} unit${ln.units === 1 ? "" : "s"} @ ${formatUsd(ln.unit_rate_usd)}/unit &middot; Modifiers: ${(ln.modifiers || []).join(", ") || "None"}${dxTags ? ` &middot; Linked Dx: ${escapeHtml(dxTags)}` : ""}
+              </div>
+            </div>
+            <div class="invoice-line-amount">
+              <strong>${formatUsd(ln.estimated_amount_usd)}</strong>
+              <span>${ln.units} unit${ln.units === 1 ? "" : "s"}</span>
+            </div>
+          </div>`;
+        })
+        .join("");
+    }
   }
 }
 
-async function loadAuditLedger() {
+async function loadSignoffAndSoapStudio() {
+  if (!appState.activeSession) return;
+  const loader = document.getElementById("soapLoadingBar");
+  loader?.classList.remove("hidden");
   try {
-    const data = await apiFetch("/v1/clinic/audit");
-    const box = document.getElementById("auditListContainer");
-    if (!box) return;
-    box.innerHTML = (data.events || [])
-      .map(
-        (ev) => `
-      <div class="encounter-row-card">
-        <div>
-          <div style="display:flex;align-items:center;gap:0.55rem;">
-            <span class="pill pill-emerald mono">${escapeHtml(ev.action)}</span>
-            <span style="font-size:0.82rem;color:var(--ink-2);">${escapeHtml(ev.entity_type)} ${ev.entity_id ? ev.entity_id.slice(0, 8) : ""}</span>
-          </div>
-          <div class="mono" style="font-size:0.72rem;color:var(--ink-3);margin-top:0.25rem;">
-            #${ev.id} · ${ev.created_at.replace("T", " ").slice(0, 19)} · req ${ev.request_id || "internal"}
-          </div>
-        </div>
-      </div>`,
-      )
-      .join("");
+    const data = await apiFetch(`/v1/sessions/${appState.activeSession.id}/soap-note`, {
+      method: "POST",
+      body: JSON.stringify({ as_of_ms: Math.max(0, appState.visitRecordingMs) }),
+    });
+    renderSignoffStudio(data);
   } catch (err) {
-    showBanner(err.message, "error");
+    showBanner(`Could not draft SOAP note: ${err.message}`, "error");
+  } finally {
+    loader?.classList.add("hidden");
+  }
+}
+
+function showSignedReceiptCard(capsule) {
+  appState.lastCapsule = capsule;
+  document.getElementById("signoffActionCard")?.classList.add("hidden");
+  const card = document.getElementById("signedReceiptCard");
+  if (!card) return;
+  card.classList.remove("hidden");
+
+  const refEl = document.getElementById("receiptRefId");
+  const sumEl = document.getElementById("receiptSummaryText");
+  const grid = document.getElementById("receiptMetaGrid");
+  const estTotal = appState.signoffData?.billing?.estimated_total_usd ?? 0;
+  const activeDxCodes = (appState.signoffData?.diagnoses || [])
+    .filter((d) => d.status === "accepted")
+    .map((d) => d.code)
+    .join(", ");
+
+  if (refEl) refEl.textContent = `Claim Version #${capsule.claim_version}`;
+  if (sumEl) {
+    sumEl.textContent = `Signed on ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · Ready for payer billing submission.`;
+  }
+  if (grid) {
+    grid.innerHTML = `
+      <div class="receipt-meta-cell">
+        <span>Total Billable Units</span>
+        <strong>${capsule.total_timed_units} unit${capsule.total_timed_units === 1 ? "" : "s"} (${capsule.total_timed_minutes} min)</strong>
+      </div>
+      <div class="receipt-meta-cell">
+        <span>Estimated Claim Total</span>
+        <strong>${formatUsd(estTotal)}</strong>
+      </div>
+      <div class="receipt-meta-cell">
+        <span>Diagnoses Linked</span>
+        <strong class="mono">${escapeHtml(activeDxCodes || "None")}</strong>
+      </div>
+      <div class="receipt-meta-cell">
+        <span>Verification Seal</span>
+        <strong class="mono">${escapeHtml((capsule.payload_sha256 || "").slice(0, 12).toUpperCase())}</strong>
+      </div>
+    `;
   }
 }
 
@@ -1309,12 +1501,8 @@ function wireEvents() {
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.getAttribute("data-view")));
   });
-  document.getElementById("goReviewBtn")?.addEventListener("click", () => {
-    if (appState.isRecording) stopLiveRecording(true);
-    switchView("review");
-  });
+  document.getElementById("goReviewBtn")?.addEventListener("click", endVisitAndGoToSignOff);
   document.getElementById("refreshQueueBtn")?.addEventListener("click", bootstrapClinic);
-  document.getElementById("refreshAuditBtn")?.addEventListener("click", loadAuditLedger);
 
   document.getElementById("newPatientForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1368,7 +1556,7 @@ function wireEvents() {
         }),
       });
       document.getElementById("consentModal")?.classList.add("hidden");
-      showBanner("Patient consent recorded.", "ok");
+      showBanner("Patient consent confirmed.", "ok");
       await bootstrapClinic();
       await activateSessionInRoom(updated);
     } catch (err) {
@@ -1380,7 +1568,7 @@ function wireEvents() {
     appState.quietMode = !appState.quietMode;
     renderCards();
   });
-  document.getElementById("heroRecordBtn")?.addEventListener("click", toggleRealMicrophoneStream);
+  document.getElementById("heroRecordBtn")?.addEventListener("click", handleRecordHeroClick);
 
   document.getElementById("pauseToggleBtn")?.addEventListener("click", async () => {
     if (!appState.activeSession) return;
@@ -1395,7 +1583,7 @@ function wireEvents() {
           appState.liveWs.send(JSON.stringify({ type: "pause" }));
         }
         appState.paused = true;
-        showBanner("Visit paused — break time will be subtracted from billable minutes.", "ok");
+        showBanner("Visit paused — break time will be excluded from billing.", "ok");
       } else {
         await apiFetch(`/v1/sessions/${sid}/resume`, {
           method: "POST",
@@ -1425,12 +1613,6 @@ function wireEvents() {
     if (inp) inp.value = "";
   });
 
-  document.querySelectorAll(".quick-chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      submitUtterance(chip.getAttribute("data-role") || "patient", chip.getAttribute("data-text") || "");
-    });
-  });
-
   document.querySelectorAll(".service-pad").forEach((pad) => {
     pad.addEventListener("click", () => {
       const cpt = pad.getAttribute("data-cpt");
@@ -1438,24 +1620,11 @@ function wireEvents() {
     });
   });
 
-  document.getElementById("advance10mBtn")?.addEventListener("click", async () => {
-    appState.visitRecordingMs += 600_000;
-    updateDualTimersUi();
-    await refreshActiveSessionData();
-  });
-
   document.getElementById("stopActiveSvcBtn")?.addEventListener("click", async () => {
-    if (!appState.activeSession || !appState.billingPreview) return;
-    const running = (appState.billingPreview.active_services || []).find((s) => s.status === "running");
-    if (!running) return showBanner("No activity timer is currently running.", "error");
     try {
-      const endMs = Math.max(Number(running.start_ms) + 1_000, appState.visitRecordingMs);
-      appState.visitRecordingMs = endMs;
-      await apiFetch(`/v1/sessions/${appState.activeSession.id}/services/${running.id}/stop`, {
-        method: "POST",
-        body: JSON.stringify({ end_ms: endMs }),
-      });
-      showBanner(`Stopped ${CPT_LABELS[running.cpt_code] || running.cpt_code} timer.`, "ok");
+      const stopped = await stopAnyRunningServiceTimer();
+      if (!stopped) return showBanner("No activity timer is currently running.", "error");
+      showBanner("Stopped active therapy timer.", "ok");
       await refreshActiveSessionData();
       stopClockTickerIfIdle();
     } catch (err) {
@@ -1495,7 +1664,7 @@ function wireEvents() {
       showBanner("Activity time updated.", "ok");
       await refreshActiveSessionData();
     } catch (err) {
-      showBanner(`Edit blocked: ${err.message}`, "error");
+      showBanner(`Could not save time: ${err.message}`, "error");
     }
   });
 
@@ -1508,14 +1677,30 @@ function wireEvents() {
         method: "POST",
         body: JSON.stringify({ preferred_tie_codes: rotated }),
       });
-      showBanner(`Priority updated: ${rotated.join(" > ")}`, "ok");
+      showBanner(`Billing priority updated.`, "ok");
       await refreshActiveSessionData();
     } catch (err) {
       showBanner(err.message, "error");
     }
   });
 
-  document.getElementById("runReviewBtn")?.addEventListener("click", loadReviewDrawer);
+  // SOAP Note Studio Actions
+  document.getElementById("regenerateSoapBtn")?.addEventListener("click", loadSignoffAndSoapStudio);
+  document.getElementById("copySoapBtn")?.addEventListener("click", async () => {
+    const text = [
+      `SUBJECTIVE:\n${document.getElementById("soapSubjective")?.value || ""}`,
+      `OBJECTIVE:\n${document.getElementById("soapObjective")?.value || ""}`,
+      `ASSESSMENT:\n${document.getElementById("soapAssessment")?.value || ""}`,
+      `PLAN:\n${document.getElementById("soapPlan")?.value || ""}`,
+    ].join("\n\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      showBanner("SOAP note copied to clipboard.", "ok");
+    } catch {
+      showBanner("Select and copy the SOAP note text.", "ok");
+    }
+  });
+
   document.getElementById("codeSearchBtn")?.addEventListener("click", async () => {
     const q = document.getElementById("codeSearchInput")?.value.trim();
     if (!q) return;
@@ -1526,9 +1711,9 @@ function wireEvents() {
       box.innerHTML = (res.results || [])
         .map(
           (item) => `
-        <div class="dx-floating-card" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;">
+        <div class="dx-floating-card" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;padding:0.8rem 1rem;">
           <div><strong class="mono" style="color:var(--emerald);">${escapeHtml(item.code)}</strong> <span style="font-size:0.86rem;">${escapeHtml(item.label)}</span></div>
-          <button type="button" class="btn add-manual-btn" style="min-height:38px;font-size:0.8rem;" data-code="${item.code}">Add</button>
+          <button type="button" class="btn add-manual-btn" style="min-height:36px;font-size:0.8rem;" data-code="${item.code}">Add</button>
         </div>`,
         )
         .join("");
@@ -1543,13 +1728,13 @@ function wireEvents() {
                 code_system: "icd10cm",
                 code,
                 is_primary: false,
-                evidence_quote: "Clinician manual addition",
+                evidence_quote: "Added by treating clinician",
                 at_ms: appState.visitRecordingMs,
               }),
             });
-            showBanner(`Added ${code}.`, "ok");
-            await refreshActiveSessionData();
-            await loadReviewDrawer();
+            showBanner(`Added diagnosis ${code}.`, "ok");
+            box.innerHTML = "";
+            await loadSignoffAndSoapStudio();
           } catch (err) {
             showBanner(err.message, "error");
           }
@@ -1563,33 +1748,38 @@ function wireEvents() {
   document.getElementById("finalizeBtn")?.addEventListener("click", async () => {
     if (!appState.activeSession) return;
     if (!document.getElementById("attestCheck")?.checked) {
-      return showBanner("Please check the attestation box before signing.", "error");
+      return showBanner("Please confirm the clinician attestation checkbox before signing.", "error");
     }
     try {
       const capsule = await apiFetch(`/v1/sessions/${appState.activeSession.id}/billing/finalize`, {
         method: "POST",
         body: JSON.stringify({ clinician_attestation: true, as_of_ms: appState.visitRecordingMs }),
       });
-      appState.lastCapsule = capsule;
-      const pre = document.getElementById("capsuleJsonPre");
-      if (pre) {
-        pre.textContent = JSON.stringify(capsule, null, 2);
-        pre.classList.remove("hidden");
-      }
-      document.getElementById("downloadCapsuleBtn")?.classList.remove("hidden");
-      showBanner(`Claim v${capsule.claim_version} signed & sealed.`, "ok");
+      showSignedReceiptCard(capsule);
+      showBanner("Visit chart signed and claim finalized.", "ok");
       await bootstrapClinic();
     } catch (err) {
       showBanner(err.message, "error");
     }
   });
 
+  document.getElementById("printChartBtn")?.addEventListener("click", () => window.print());
+  document.getElementById("backToScheduleBtn")?.addEventListener("click", () => switchView("queue"));
   document.getElementById("downloadCapsuleBtn")?.addEventListener("click", () => {
     if (!appState.lastCapsule) return;
-    const blob = new Blob([JSON.stringify(appState.lastCapsule, null, 2)], { type: "application/json" });
+    const exportObj = {
+      soap_note: {
+        subjective: document.getElementById("soapSubjective")?.value || "",
+        objective: document.getElementById("soapObjective")?.value || "",
+        assessment: document.getElementById("soapAssessment")?.value || "",
+        plan: document.getElementById("soapPlan")?.value || "",
+      },
+      claim: appState.lastCapsule,
+    };
+    const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `anamnesis_claim_v${appState.lastCapsule.claim_version}.json`;
+    a.download = `anamnesis_visit_chart_v${appState.lastCapsule.claim_version}.json`;
     a.click();
   });
 }

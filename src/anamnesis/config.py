@@ -63,6 +63,17 @@ class DeepgramSettings(BaseModel):
     ring_buffer_seconds: int = Field(default=10, ge=2, le=60)
 
 
+class GroqSettings(BaseModel):
+    """Server-side LLM settings for post-visit clinical SOAP note drafting."""
+
+    model_config = ConfigDict(frozen=True)
+
+    api_key: SecretStr = Field(default=SecretStr(""))
+    model: str = "openai/gpt-oss-120b"
+    base_url: str = "https://api.groq.com/openai/v1/chat/completions"
+    timeout_s: float = Field(default=25.0, gt=1.0, le=120.0)
+
+
 class SecuritySettings(BaseModel):
     """Authentication, token lifetimes, and envelope encryption keys."""
 
@@ -109,6 +120,7 @@ class Settings(BaseSettings):
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     redis: RedisSettings = Field(default_factory=RedisSettings)
     deepgram: DeepgramSettings = Field(default_factory=DeepgramSettings)
+    groq: GroqSettings = Field(default_factory=GroqSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     emit: EmitSettings = Field(default_factory=EmitSettings)
 

@@ -7,10 +7,10 @@
 const SCENARIOS = {
   knee: {
     clock: "38:04",
-    status: "16 kHz Auscultation Active",
+    status: "Ambient Listening Active",
     energy: 0.72,
     lines: [
-      { role: "Clinician", html: "How has your knee been feeling going down stairs this week?" },
+      { role: "Doctor", html: "How has your knee been feeling going down stairs this week?" },
       {
         role: "Patient",
         html: 'My <span class="hl-accept">right knee aches going down stairs</span> after standing all morning.',
@@ -18,16 +18,16 @@ const SCENARIOS = {
     ],
     code: "M25.561",
     label: "Pain in right knee",
-    sub: "Verified via hybrid vector + lexical fusion • 1.24s",
-    chip: "91% Calibrated",
+    sub: "Linked directly to spoken symptom • Ready for 1-tap approval",
+    chip: "91% Match",
     chipClass: "",
   },
   urdu: {
     clock: "14:22",
-    status: "Clause-Aware Bilingual Guard",
+    status: "Bilingual Context Active",
     energy: 0.9,
     lines: [
-      { role: "Clinician", html: "Any numbness or tingling down your leg?" },
+      { role: "Doctor", html: "Any numbness or tingling down your leg?" },
       {
         role: "Patient",
         html: '<span class="hl-deny">Nahi, no numbness</span>, bas <span class="hl-accept">right ghutna dard</span>.',
@@ -35,13 +35,13 @@ const SCENARIOS = {
     ],
     code: "M25.561",
     label: "Pain in right knee",
-    sub: 'Negated "numbness" suppressed • Contrastive clause "bas" preserved',
-    chip: "Denial Blocked",
+    sub: 'Ruled-out "numbness" logged as pertinent negative • Right knee pain captured',
+    chip: "Denial Filtered",
     chipClass: "amber",
   },
   correction: {
     clock: "21:08",
-    status: "800ms Stability Hold Settled",
+    status: "Self-Correction Resolved",
     energy: 0.84,
     lines: [
       {
@@ -51,7 +51,7 @@ const SCENARIOS = {
     ],
     code: "M25.511",
     label: "Pain in right shoulder",
-    sub: "Cancelled M25.512 inside 800ms min-heap before display",
+    sub: "Updated cleanly from left to right before appearing on screen",
     chip: "Left → Right",
     chipClass: "amber",
   },

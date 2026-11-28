@@ -48,8 +48,13 @@ async def test_dual_ui_assets_and_end_to_end_authenticated_clinical_app_flow() -
                 assert app_res.status_code == 200
                 assert "Quiet intelligence at the treatment table." in app_res.text
                 assert "deepgramModal" not in app_res.text
+                assert "Deepgram" not in app_res.text
+                assert "Audit Ledger" not in app_res.text
+                assert "capsuleJsonPre" not in app_res.text
                 assert "visitRecordingClock" in app_res.text
                 assert "activeActivityClock" in app_res.text
+                assert "soapSubjective" in app_res.text
+                assert "signoffBillLines" in app_res.text
 
                 for asset in (
                     "/web/src/styles/tokens.css",
@@ -211,6 +216,21 @@ async def test_dual_ui_assets_and_end_to_end_authenticated_clinical_app_flow() -
                 assert "session.created" in actions
                 assert "session.consent_recorded" in actions
                 assert "session.paused" in actions
+
+                # 7. Sign-Off SOAP Note + Itemized Billing Summary endpoint
+                soap_res = await client.post(
+                    f"/v1/sessions/{session_id}/soap-note",
+                    json={"as_of_ms": 180_000},
+                    headers=headers,
+                )
+                assert soap_res.status_code == 200
+                soap_json = soap_res.json()
+                assert soap_json["soap"]["subjective"]
+                assert soap_json["soap"]["objective"]
+                assert soap_json["soap"]["assessment"]
+                assert soap_json["soap"]["plan"]
+                assert any(d["code"] == "M25.561" for d in soap_json["diagnoses"])
+                assert "estimated_total_usd" in soap_json["billing"]
     finally:
         await redis.aclose()
         await engine.dispose()

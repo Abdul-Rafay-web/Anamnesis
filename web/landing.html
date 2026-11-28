@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Anamnesis — Clinical Auscultation &amp; Chronometric Therapy Billing</title>
+  <title>Anamnesis — Ambient Clinical Documentation &amp; Therapy Billing</title>
   <link rel="stylesheet" href="/web/src/styles/tokens.css" />
   <link rel="stylesheet" href="/web/src/styles/landing.css" />
 </head>
@@ -17,57 +17,56 @@
 
       <nav class="nav-links" aria-label="Primary">
         <a href="#product">How it works</a>
-        <a href="#billing">Billing engine</a>
-        <a href="#security">Security</a>
+        <a href="#billing">Billing rules</a>
+        <a href="#security">Privacy</a>
       </nav>
 
       <div class="nav-right">
         <button type="button" class="btn btn-ghost" id="themeToggleBtn">Dark</button>
-        <a href="/app" class="btn btn-dark">Launch App &rarr;</a>
+        <a href="/app" class="btn btn-dark">Sign In &rarr;</a>
       </div>
     </header>
   </div>
 
   <main>
-    <!-- CINEMATIC SPLIT HERO -->
+    <!-- HERO -->
     <section class="hero">
       <div class="wrap hero-layout">
         <div>
           <div class="hero-kicker">
             <span class="pulse-dot"></span>
-            <span>Ambient Clinical Coding for PT, OT &amp; SLP</span>
+            <span>Ambient Clinical Scribe for Physical, Occupational &amp; Speech Therapy</span>
           </div>
 
           <h1 class="hero-headline">
-            Listen to the patient. <em>We handle the codes and the clock.</em>
+            Listen to the patient. <em>We handle the chart, the codes, and the clock.</em>
           </h1>
 
           <p class="hero-sub">
-            Anamnesis captures natural bedside conversation at 16 kHz, resolves denials and bilingual speech
-            across turns, pins verifiable ICD-10 evidence in under 1.5 seconds, and computes exact Medicare
-            and commercial therapy units with zero live hallucinations.
+            Anamnesis listens quietly in the treatment room, drafts complete SOAP notes the moment a visit ends,
+            separates confirmed diagnoses from ruled-out symptoms, and calculates exact Medicare and commercial therapy units.
           </p>
 
           <div class="hero-buttons">
-            <a href="/app" class="btn btn-primary">Open Clinical App &rarr;</a>
-            <a href="#billing" class="btn">Explore Billing Math</a>
+            <a href="/app" class="btn btn-primary">Open Clinic Workspace &rarr;</a>
+            <a href="#billing" class="btn">Try Billing Calculator</a>
           </div>
 
           <div class="hero-trust">
-            <span>Zero-PHI HMAC Redaction</span>
+            <span>HIPAA-Ready Privacy</span>
             <span>&bull;</span>
-            <span>CMS 8-Minute &amp; AMA Midpoint</span>
+            <span>Automated SOAP Notes</span>
             <span>&bull;</span>
-            <span>SHA-256 Sealed Claims</span>
+            <span>Medicare 8-Min &amp; Commercial Rules</span>
           </div>
         </div>
 
-        <!-- LIVE ANIMATED OBSIDIAN ENCOUNTER STAGE -->
+        <!-- LIVE ANIMATED ENCOUNTER PREVIEW -->
         <div class="encounter-stage" aria-label="Live Encounter Preview">
           <div class="stage-header">
             <div class="stage-live-badge">
               <span class="pulse-dot"></span>
-              <span id="stageStatusText">16 kHz Auscultation Active</span>
+              <span id="stageStatusText">Ambient Listening Active</span>
             </div>
             <div class="stage-timer" id="stageClock">38:04</div>
           </div>
@@ -77,9 +76,9 @@
           </div>
 
           <div class="scenario-pills" role="tablist">
-            <button type="button" class="scenario-pill active" data-scenario="knee">Colloquial speech</button>
-            <button type="button" class="scenario-pill" data-scenario="urdu">Bilingual denial</button>
-            <button type="button" class="scenario-pill" data-scenario="correction">Mid-breath correction</button>
+            <button type="button" class="scenario-pill active" data-scenario="knee">Natural speech</button>
+            <button type="button" class="scenario-pill" data-scenario="urdu">Bilingual visit</button>
+            <button type="button" class="scenario-pill" data-scenario="correction">Mid-sentence edit</button>
           </div>
 
           <div class="stage-transcript" id="stageTranscript"></div>
@@ -88,128 +87,125 @@
       </div>
     </section>
 
-    <!-- PURE EDITORIAL METRICS (NO BOXES) -->
+    <!-- CLINICAL IMPACT METRICS -->
     <section class="editorial-metrics">
       <div class="wrap metrics-row">
         <div class="metric-item">
-          <strong>1.42s</strong>
-          <span>p95 end-of-sentence to clinician card, including our 800ms stability hold.</span>
+          <strong>&lt; 2 sec</strong>
+          <span>From spoken symptom to verified ICD-10 diagnosis suggestion at the bedside.</span>
         </div>
         <div class="metric-item">
-          <strong>0.00%</strong>
-          <span>Ungrounded codes permitted through the 4-Wall post-visit Hallucination Cage.</span>
+          <strong>100%</strong>
+          <span>Every diagnosis and SOAP statement grounded directly in what was actually said.</span>
         </div>
         <div class="metric-item">
-          <strong>0.951</strong>
-          <span>Clinical context macro-F1 across denials, family history, and English/Urdu speech.</span>
+          <strong>Zero</strong>
+          <span>Overlapping therapy timers or double-billed minutes across treatment activities.</span>
         </div>
         <div class="metric-item">
-          <strong>10,000+</strong>
-          <span>Randomized visit timelines mathematically verified against CMS and AMA rules.</span>
+          <strong>1 Tap</strong>
+          <span>To review SOAP notes, confirm the itemized bill, and sign the visit chart.</span>
         </div>
       </div>
     </section>
 
-    <!-- ASYMMETRIC BENTO PRODUCT STORY -->
+    <!-- PRODUCT CAPABILITIES -->
     <section class="section-space" id="product">
       <div class="wrap">
         <div class="section-intro">
-          <span class="pill pill-emerald">Clinical Intelligence Without Noise</span>
-          <h2>Engineered for real conversation, not scripted keywords.</h2>
+          <span class="pill pill-emerald">Built for Outpatient Rehab</span>
+          <h2>Understands real clinical conversation, not robotic checklists.</h2>
           <p>
-            Patients rarely speak in ICD-10 terminology. They change sides mid-sentence, mix English and Urdu,
-            and answer two questions at once. Anamnesis resolves dialogue cleanly before a card ever touches the screen.
+            Patients describe symptoms in everyday language, mix English and Urdu, and correct themselves mid-sentence.
+            Anamnesis captures the full clinical picture cleanly without pulling your eyes to a keyboard.
           </p>
         </div>
 
         <div class="bento-grid">
           <article class="bento-tile obsidian">
             <div>
-              <span class="pill" style="background:rgba(255,255,255,0.08);color:#8CE3CA;margin-bottom:1rem;">Zero-Loss Audio Pipeline</span>
-              <h3>Survives mid-sentence drops without losing a syllable.</h3>
+              <span class="pill" style="background:rgba(255,255,255,0.08);color:#8CE3CA;margin-bottom:1rem;">Instant SOAP Notes</span>
+              <h3>Complete, payer-ready charts the moment you finish.</h3>
               <p>
-                A 31-tap anti-aliased AudioWorklet filters high-frequency noise before 16 kHz framing.
-                A 10-second circular ring buffer automatically replays buffered audio if upstream speech sockets reconnect.
+                Stop spending evenings typing documentation. Subjective history, pertinent negatives, skilled
+                interventions, clinical assessment, and next-visit plan are drafted automatically and ready for 1-click sign-off.
               </p>
             </div>
             <div class="bento-visual-bar">
-              <span class="flow-chip" style="background:#1A2722;color:#E7F2EE;">48 kHz Mic</span>
-              <span style="color:#6D7D75;">&rarr;</span>
-              <span class="flow-chip" style="background:#1A2722;color:#E7F2EE;">31-Tap FIR</span>
-              <span style="color:#6D7D75;">&rarr;</span>
-              <span class="flow-chip" style="background:#1A2722;color:#E7C389;">10s Ring Replay</span>
-              <span style="color:#6D7D75;">&rarr;</span>
-              <span class="flow-chip emerald">0 Lost Words</span>
+              <span class="flow-chip" style="background:#1A2722;color:#E7F2EE;">Subjective</span>
+              <span class="flow-chip" style="background:#1A2722;color:#E7F2EE;">Objective</span>
+              <span class="flow-chip" style="background:#1A2722;color:#E7C389;">Assessment</span>
+              <span class="flow-chip emerald">Plan Ready</span>
             </div>
           </article>
 
           <article class="bento-tile sage">
             <div>
-              <span class="pill pill-emerald" style="background:#FFFFFF;margin-bottom:1rem;">Clause-Aware Dialogue</span>
-              <h3>Understands &ldquo;Nahi, bas right knee dard.&rdquo;</h3>
+              <span class="pill pill-emerald" style="background:#FFFFFF;margin-bottom:1rem;">Bilingual Understanding</span>
+              <h3>Knows what the patient confirmed &mdash; and what they denied.</h3>
               <p>
-                Contrastive clause splitting resolves negated screening questions across turns so denied symptoms
-                never trigger false cards, while affirmed pain maps directly to the exact laterality code.
+                Whether a patient answers in English or Roman-Urdu (&ldquo;Nahi, no numbness, bas right knee pain&rdquo;),
+                ruled-out symptoms stay cleanly documented as pertinent negatives instead of false diagnoses.
               </p>
             </div>
             <div class="bento-visual-bar">
-              <span class="flow-chip struck">Numbness (Denied)</span>
-              <span class="flow-chip emerald">M25.561 &bull; Right Knee</span>
+              <span class="flow-chip struck">Numbness (Ruled Out)</span>
+              <span class="flow-chip emerald">M25.561 &bull; Right Knee Pain</span>
             </div>
           </article>
 
           <article class="bento-tile alabaster">
             <div>
-              <span class="pill pill-terracotta" style="margin-bottom:1rem;">800ms Stability Hold</span>
-              <h3>Absorbs self-corrections before the screen flickers.</h3>
+              <span class="pill pill-terracotta" style="margin-bottom:1rem;">Separate Treatment Timers</span>
+              <h3>Conversation time stays separate from billable therapy time.</h3>
               <p>
-                A non-blocking min-heap holds candidate cards for 800 milliseconds so phrases like
-                &ldquo;left shoulder—sorry, right shoulder&rdquo; morph cleanly in place—cutting retractions to 0.08 per visit.
+                Track hands-on therapeutic exercise, manual therapy, and gait training independently from intake
+                conversation. Switching activities automatically stops the previous timer with zero overlap.
               </p>
             </div>
             <div class="bento-visual-bar">
-              <span class="flow-chip struck">M25.512 Left</span>
+              <span class="flow-chip">97110 Exercise &bull; 10m</span>
               <span style="color:var(--terracotta);font-weight:700;">&rarr;</span>
-              <span class="flow-chip emerald">M25.511 Right</span>
+              <span class="flow-chip emerald">97140 Manual &bull; 8m</span>
             </div>
           </article>
 
           <article class="bento-tile stone">
             <div>
-              <span class="pill pill-ochre" style="margin-bottom:1rem;">4-Wall Hallucination Cage</span>
-              <h3>Post-visit audit locked to verbatim quotes.</h3>
+              <span class="pill pill-ochre" style="margin-bottom:1rem;">Evidence-Linked Coding</span>
+              <h3>Every code tied directly to the patient&rsquo;s own words.</h3>
               <p>
-                Generative review never touches the live path. Offline audits may only choose from retrieved session
-                candidates and must cite exact contiguous, non-negated transcript spans.
+                No fabricated diagnoses or mystery codes. Every suggested ICD-10 diagnosis displays the exact spoken
+                quote so you can verify and approve in a single glance.
               </p>
             </div>
             <div class="bento-visual-bar">
-              <span class="flow-chip">Closed Pool</span>
-              <span class="flow-chip">Verbatim Span</span>
-              <span class="flow-chip emerald">0% Fabricated</span>
+              <span class="flow-chip">Exact Spoken Quote</span>
+              <span class="flow-chip">Clinician Approved</span>
+              <span class="flow-chip emerald">Audit-Ready</span>
             </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- INTERACTIVE BILLING STUDIO -->
+    <!-- INTERACTIVE BILLING CALCULATOR -->
     <section class="section-space" id="billing" style="padding-top:1rem;">
       <div class="wrap">
         <div class="section-intro">
-          <span class="pill pill-terracotta">Chronometric Billing Engine</span>
-          <h2>Medicare vs. commercial unit rules, computed with zero guesswork.</h2>
+          <span class="pill pill-terracotta">Transparent Therapy Billing</span>
+          <h2>Medicare vs. commercial unit rules, calculated automatically.</h2>
           <p>
-            Exact millisecond pause subtraction and database-enforced non-overlapping timers eliminate double billing
-            while accurately allocating every earned 15-minute unit—with zero upcoding nudges.
+            Breaks and pauses are subtracted automatically, and every earned 15-minute unit is allocated accurately
+            under each patient&rsquo;s insurance policy &mdash; with zero guesswork or compliance risk.
           </p>
         </div>
 
         <div class="billing-studio">
           <div class="studio-top">
             <div>
-              <h3 style="font-size:1.25rem;margin-bottom:0.2rem;">Interactive Rule Divergence</h3>
-              <span style="font-size:0.86rem;color:var(--ink-2);">Slide net active minutes or test canonical clinic cases.</span>
+              <h3 style="font-size:1.25rem;margin-bottom:0.2rem;">Interactive Payer Unit Calculator</h3>
+              <span style="font-size:0.86rem;color:var(--ink-2);">Adjust active treatment minutes to compare Medicare and commercial rules.</span>
             </div>
             <div class="preset-strip">
               <button type="button" class="preset-chip active" data-m1="30" data-m2="6" data-m3="4">40m Split (3 vs 2)</button>
@@ -246,7 +242,7 @@
             <div class="payer-compare">
               <div class="payer-panel medicare">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span style="font-size:0.78rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;opacity:0.85;">Medicare CMS 8-Min</span>
+                  <span style="font-size:0.78rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;opacity:0.85;">Medicare 8-Minute Rule</span>
                   <span class="mono" style="font-size:0.78rem;opacity:0.9;" id="cmsTotalMin">40m total</span>
                 </div>
                 <div class="payer-big-num" id="cmsUnitsBig">3 units</div>
@@ -255,8 +251,8 @@
 
               <div class="payer-panel commercial">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span style="font-size:0.78rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-2);">Commercial AMA</span>
-                  <span class="mono" style="font-size:0.78rem;color:var(--ink-3);">Per-code isolated</span>
+                  <span style="font-size:0.78rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-2);">Commercial Insurance</span>
+                  <span class="mono" style="font-size:0.78rem;color:var(--ink-3);">Per-procedure rule</span>
                 </div>
                 <div class="payer-big-num" id="amaUnitsBig">2 units</div>
                 <div class="payer-breakdown" id="amaBreakdown"></div>
@@ -267,43 +263,42 @@
       </div>
     </section>
 
-    <!-- SECURITY & COMPLIANCE -->
+    <!-- PRIVACY & CLINICAL TRUST -->
     <section class="section-space" id="security" style="padding-top:1rem;">
       <div class="wrap">
         <div class="section-intro">
-          <span class="pill">Healthcare-Grade Security</span>
-          <h2>Privacy enforced by cryptography and database privileges.</h2>
+          <span class="pill">Patient Privacy First</span>
+          <h2>Designed around HIPAA compliance and clinician control.</h2>
         </div>
 
         <div class="security-strip">
           <div class="sec-feature">
-            <span class="pill pill-emerald">AES-256-GCM + AAD</span>
-            <h3>Per-visit envelope encryption</h3>
-            <p>Every visit mints a unique 256-bit data key bound to segment identity so cross-patient ciphertext swaps fail cryptographically, and master keys rotate with zero downtime.</p>
+            <span class="pill pill-emerald">Private by Design</span>
+            <h3>Automatic patient de-identification</h3>
+            <p>Patient names, phone numbers, and personal identifiers are automatically protected before clinical documentation is drafted.</p>
           </div>
           <div class="sec-feature">
-            <span class="pill pill-terracotta">Zero-PHI Redaction</span>
-            <h3>Consistent HMAC pseudonyms</h3>
-            <p>Names, phone numbers, and IDs become deterministic placeholders before touching Redis Streams, application logs, or post-visit review jobs.</p>
+            <span class="pill pill-terracotta">Explicit Consent</span>
+            <h3>Verified before recording begins</h3>
+            <p>Every encounter confirms patient recording consent and insurance rules up front so clinics stay fully compliant.</p>
           </div>
           <div class="sec-feature">
-            <span class="pill pill-ochre">SHA-256 Claim Capsule</span>
-            <h3>Offline audit verification</h3>
-            <p>Finalized claims freeze into immutable versions sealed with a SHA-256 digest that any auditor can mathematically verify offline years later.</p>
+            <span class="pill pill-ochre">Clinician Sign-Off</span>
+            <h3>You stay in complete control</h3>
+            <p>Every SOAP note, diagnosis code, and billable therapy unit is reviewed, editable, and digitally signed by the treating clinician.</p>
           </div>
         </div>
 
         <div class="closing-obsidian">
           <div>
-            <h2>Step into the live clinical workspace.</h2>
+            <h2>Bring calm back to every patient visit.</h2>
             <p>
-              Schedule a patient encounter, record consent, test live bilingual dialogue and non-overlapping therapy timers,
-              and freeze an audit-ready SHA-256 claim capsule directly against the live backend.
+              Start a visit, speak naturally at the treatment table, track hands-on therapy minutes separately,
+              and sign a complete SOAP note and itemized bill in seconds.
             </p>
           </div>
           <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
-            <a href="/docs" class="btn" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.18);color:#F7F6F2;">API Reference</a>
-            <a href="/app" class="btn btn-primary" style="min-height:52px;padding:0 1.75rem;font-size:0.96rem;">Launch Clinical App &rarr;</a>
+            <a href="/app" class="btn btn-primary" style="min-height:52px;padding:0 1.75rem;font-size:0.96rem;">Launch Clinic Workspace &rarr;</a>
           </div>
         </div>
       </div>
@@ -316,11 +311,9 @@
         <span class="brand-dot"></span>
         <span>Anamnesis</span>
       </div>
-      <div style="display:flex;gap:1.5rem;">
-        <a href="/app">Clinical App</a>
-        <a href="/healthz">Health</a>
-        <a href="/readyz">Readiness</a>
-        <a href="/metrics">Metrics</a>
+      <div style="display:flex;gap:1.5rem;font-size:0.86rem;color:var(--ink-3);">
+        <span>Ambient Clinical Documentation &amp; Therapy Billing</span>
+        <a href="/app" style="color:var(--emerald);font-weight:600;">Clinic Sign In &rarr;</a>
       </div>
     </div>
   </footer>
