@@ -396,7 +396,16 @@ async def ingest_live_utterance_through_nlp(
         raise ValidationError(msg)
 
     if sess.status == SessionStatus.SCHEDULED:
-        # Enforce one live session per clinician before transitioning to LIVE
+        # Gracefully pause any stale LIVE session for this clinician before going LIVE
+        await db.execute(
+            update(SessionORM)
+            .where(
+                SessionORM.clinician_id == sess.clinician_id,
+                SessionORM.id != session_id,
+                SessionORM.status == SessionStatus.LIVE,
+            )
+            .values(status=SessionStatus.PAUSED)
+        )
         sess.status = SessionStatus.LIVE
         sess.started_at = datetime.now(UTC)
 
@@ -673,6 +682,34 @@ async def ingest_live_utterance_through_nlp(
             else None
         ),
     }
+
+
+class UpdateSegmentRoleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: SpeakerRole
+
+
+@router.patch("/v1/sessions/{session_id}/segments/{segment_id}/role")
+async def update_segment_speaker_role(
+    session_id: UUID,
+    segment_id: UUID,
+    payload: UpdateSegmentRoleRequest,
+    principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(require_roles(UserRole.CLINICIAN, UserRole.ASSISTANT, UserRole.ADMIN)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_oltp_session)],
+) -> dict[str, Any]:
+    """Allow the clinician to toggle a spoken turn between Doctor and Patient in 1 tap."""
+    await _get_owned_session_orm(db, session_id, principal)
+    seg = await db.get(SegmentORM, segment_id)
+    if seg is None or seg.session_id != session_id:
+        msg = f"Segment {segment_id} not found in session {session_id}"
+        raise NotFoundError(msg)
+    seg.role = payload.role
+    await db.flush()
+    return {"segment_id": str(segment_id), "role": seg.role.value}
 
 
 @router.post("/v1/sessions/{session_id}/segments/{segment_id}/analyze")

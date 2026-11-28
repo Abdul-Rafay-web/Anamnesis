@@ -269,13 +269,23 @@ class TurnBuilder:
             if not transcript_str and not words:
                 return None, [], None
             sp = _majority_speaker(words, self._open_speaker or self._last_speaker)
-            start_ms = words[0].start_ms if words else self._last_committed_word_end_ms
+            start_ms = (
+                self._open_words[0].start_ms
+                if self._open_words
+                else (words[0].start_ms if words else self._last_committed_word_end_ms)
+            )
             end_ms = words[-1].end_ms if words else start_ms + 100
-            text = (
+            chunk_text = (
                 transcript_str
                 if transcript_str
                 else " ".join(w.punctuated_word for w in words).strip()
             )
+            prefix = (
+                " ".join(w.punctuated_word for w in self._open_words).strip()
+                if self._open_words and (self._open_speaker is None or self._open_speaker == sp)
+                else ""
+            )
+            text = f"{prefix} {chunk_text}".strip() if prefix else chunk_text
             return (
                 InterimTranscript(
                     speaker=sp,
@@ -329,8 +339,17 @@ class TurnBuilder:
             emitted_turns.extend(closed)
             if maybe_prompt is not None and prompt is None:
                 prompt = maybe_prompt
+            return None, emitted_turns, prompt
 
-        return None, emitted_turns, prompt
+        # Still accumulating mid-sentence words; emit a live interim update so the UI stays live
+        live_interim = InterimTranscript(
+            speaker=self._open_speaker,
+            role=self._guesser.role_for(self._open_speaker),
+            text=" ".join(w.punctuated_word for w in self._open_words).strip(),
+            start_ms=self._open_words[0].start_ms,
+            end_ms=self._open_words[-1].end_ms,
+        )
+        return live_interim, emitted_turns, prompt
 
     def flush(self) -> tuple[list[CompletedTurn], SpeakerRolePrompt | None]:
         """Force-close any remaining open turn at session end."""

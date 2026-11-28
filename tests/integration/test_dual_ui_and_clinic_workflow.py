@@ -47,6 +47,9 @@ async def test_dual_ui_assets_and_end_to_end_authenticated_clinical_app_flow() -
                 app_res = await client.get("/app")
                 assert app_res.status_code == 200
                 assert "Quiet intelligence at the treatment table." in app_res.text
+                assert "deepgramModal" not in app_res.text
+                assert "visitRecordingClock" in app_res.text
+                assert "activeActivityClock" in app_res.text
 
                 for asset in (
                     "/web/src/styles/tokens.css",
@@ -170,8 +173,16 @@ async def test_dual_ui_assets_and_end_to_end_authenticated_clinical_app_flow() -
                 assert u3.status_code == 201
                 assert u3.json()["service_proposal"]["cpt_code"] == "97110"
 
-                # 5b. Inline Deepgram segment analysis endpoint (no duplicate segment rows)
+                # 5b. Inline Deepgram segment analysis + 1-tap speaker role toggle
                 seg2_id = u2.json()["segment_id"]
+                role_res = await client.patch(
+                    f"/v1/sessions/{session_id}/segments/{seg2_id}/role",
+                    json={"role": "patient"},
+                    headers=headers,
+                )
+                assert role_res.status_code == 200
+                assert role_res.json()["role"] == "patient"
+
                 analyze_res = await client.post(
                     f"/v1/sessions/{session_id}/segments/{seg2_id}/analyze",
                     headers=headers,
