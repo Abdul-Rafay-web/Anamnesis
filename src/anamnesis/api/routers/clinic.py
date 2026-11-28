@@ -92,12 +92,50 @@ class PauseActionRequest(BaseModel):
     at_ms: int = Field(ge=0)
 
 
+class ConfigureDeepgramKeyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    api_key: str = Field(min_length=8, max_length=256)
+    model: str | None = Field(default=None, min_length=3, max_length=64)
+
+
+def _is_deepgram_configured(request: Request) -> tuple[bool, str]:
+    override_key: str | None = getattr(request.app.state, "deepgram_api_key_override", None)
+    override_model: str | None = getattr(request.app.state, "deepgram_model_override", None)
+    dg_cfg = request.app.state.settings.deepgram
+    active_key = (override_key or dg_cfg.api_key.get_secret_value()).strip()
+    configured = bool(active_key) and active_key != "dev-placeholder-key"
+    return configured, override_model or dg_cfg.model
+
+
+@router.post("/v1/clinic/deepgram-key")
+async def configure_runtime_deepgram_key(
+    payload: ConfigureDeepgramKeyRequest,
+    request: Request,
+    _principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(require_roles(UserRole.CLINICIAN, UserRole.ADMIN)),
+    ],
+) -> dict[str, Any]:
+    """Configure a live Deepgram API key in server memory for immediate Nova-3 Medical streaming."""
+    cleaned = payload.api_key.strip()
+    request.app.state.deepgram_api_key_override = cleaned
+    if payload.model:
+        request.app.state.deepgram_model_override = payload.model.strip()
+    configured, model_name = _is_deepgram_configured(request)
+    return {
+        "deepgram_configured": configured,
+        "deepgram_model": model_name,
+    }
+
+
 @router.get("/v1/clinic/bootstrap")
 async def clinic_bootstrap(
+    request: Request,
     principal: Annotated[AuthenticatedPrincipal, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_oltp_session)],
 ) -> dict[str, Any]:
-    """Return real PostgreSQL payers, code sets, patients, and clinician visit queue."""
+    """Return real PostgreSQL payers, code sets, patients, ASR engine status, and visit queue."""
     payers = (await db.execute(select(PayerORM).order_by(PayerORM.name.asc()))).scalars().all()
     code_sets = (
         (await db.execute(select(CodeSetORM).order_by(CodeSetORM.name.asc()))).scalars().all()
@@ -112,8 +150,13 @@ async def clinic_bootstrap(
     if principal.role != UserRole.ADMIN:
         sess_query = sess_query.where(SessionORM.clinician_id == principal.user_id)
     sessions = (await db.execute(sess_query)).scalars().all()
+    dg_configured, dg_model = _is_deepgram_configured(request)
 
     return {
+        "asr_status": {
+            "deepgram_configured": dg_configured,
+            "deepgram_model": dg_model,
+        },
         "principal": {
             "user_id": str(principal.user_id),
             "role": principal.role.value,
@@ -616,6 +659,246 @@ async def ingest_live_utterance_through_nlp(
             }
             for e in all_ents
         ],
+        "emitted_cards": emitted_cards,
+        "service_proposal": (
+            {
+                "action": first_proposal.kind,
+                "cpt_code": first_proposal.cpt_code,
+                "label": first_proposal.label,
+                "is_timed": first_proposal.is_timed,
+                "backdated_start_ms": first_proposal.timestamp_ms,
+                "evidence_quote": first_proposal.evidence_quote,
+            }
+            if first_proposal is not None
+            else None
+        ),
+    }
+
+
+@router.post("/v1/sessions/{session_id}/segments/{segment_id}/analyze")
+async def analyze_persisted_gateway_segment(
+    session_id: UUID,
+    segment_id: UUID,
+    request: Request,
+    principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(require_roles(UserRole.CLINICIAN, UserRole.ASSISTANT, UserRole.ADMIN)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_oltp_session)],
+    cipher: Annotated[EnvelopeCipher, Depends(get_envelope_cipher)],
+    redis: Annotated[Any, Depends(get_redis_client)],
+) -> dict[str, Any]:
+    """Run live Phase 4/5/6 NLP on a segment already persisted by the Deepgram Gateway."""
+    sess = await _get_owned_session_orm(db, session_id, principal)
+    seg = await db.get(SegmentORM, segment_id)
+    if seg is None or seg.session_id != session_id:
+        msg = f"Segment {segment_id} not found in session {session_id}"
+        raise NotFoundError(msg)
+
+    dek = (
+        cipher.unwrap_dek(bytes(sess.dek_wrapped), session_id=session_id)
+        if sess.dek_wrapped is not None
+        else hashlib.sha256(b"anamnesis-fallback-dek:" + session_id.bytes).digest()
+    )
+    raw_text = cipher.decrypt_segment_text(
+        bytes(seg.text_enc),
+        dek=dek,
+        session_id=session_id,
+        segment_id=segment_id,
+    )
+
+    state_key = f"anamnesis:ui_state:{session_id}"
+    state = SessionStateSnapshot(session_id=str(session_id))
+    if redis is not None and hasattr(redis, "get"):
+        raw_state = await redis.get(state_key)
+        if raw_state:
+            decoded_state = (
+                raw_state.decode("utf-8") if isinstance(raw_state, bytes) else str(raw_state)
+            )
+            state = SessionStateSnapshot.from_json(decoded_state)
+
+    redactor = SessionPhiRedactor(redis=redis)
+    ner = FastClinicalNERExtractor()
+    hydrated = HydratedSegment(
+        segment_id=segment_id,
+        session_id=session_id,
+        seq=int(seg.seq),
+        speaker=int(seg.speaker),
+        role=seg.role.value,
+        start_ms=int(seg.start_ms),
+        end_ms=int(seg.end_ms),
+        text_redacted=raw_text,
+    )
+    turn_out = run_phase4_turn_sync(
+        segment=hydrated,
+        state=state,
+        session_dek=dek,
+        redactor=redactor,
+        ner=ner,
+        fence_token=int(seg.seq),
+        quiet_mode=False,
+    )
+    seg.text_redacted = turn_out.redacted_text
+
+    all_ents = [*turn_out.turn_entities, *turn_out.resolved_pending_entities]
+    entity_ids: dict[int, UUID] = {}
+    for idx, ent in enumerate(all_ents):
+        eid = new_id()
+        entity_ids[idx] = eid
+        await db.execute(
+            insert(EntityORM).values(
+                id=eid,
+                session_id=session_id,
+                segment_id=segment_id,
+                char_start=ent.char_start,
+                char_end=max(ent.char_start + 1, ent.char_end),
+                span_text=ent.span_text,
+                entity_type=ent.label,
+                ctx_status=ent.ctx_status,
+                eligible=ent.eligible,
+                cui=None,
+            )
+        )
+    await db.flush()
+
+    session_factory = request.app.state.oltp_session_factory
+    linker = ConceptLinker(cache=TwoTierEmbeddingCache(redis=redis))
+    retriever = PostgresHybridRetriever(session_factory)
+    executor = InferenceExecutor(max_workers=2)
+    reranker = BatchedCrossEncoderReranker(executor)
+    calibrator = TemperatureScaledSigmoidCalibrator()
+    emit_cfg = request.app.state.settings.emit
+
+    emitted_cards: list[dict[str, Any]] = []
+    try:
+        for idx, ent in enumerate(all_ents):
+            if not ent.eligible:
+                continue
+            lf = await linker.link_entity(ent, segment_text=turn_out.redacted_text)
+            if lf.cui:
+                await db.execute(
+                    update(EntityORM).where(EntityORM.id == entity_ids[idx]).values(cui=lf.cui)
+                )
+            retrieved = await retriever.retrieve_candidates(
+                lf,
+                code_set_id=sess.code_set_id,
+                code_system=CodeSystem.ICD10CM,
+            )
+            if not retrieved:
+                continue
+            pruned = prune_hierarchy_and_laterality(
+                retrieved,
+                spoken_laterality=ent.laterality,
+            )
+            reranked = await reranker.rerank(lf, pruned)
+            calibrated = calibrator.calibrate_candidates(reranked)
+
+            for rc in calibrated[:5]:
+                cand_stmt = (
+                    pg_insert(CandidateORM)
+                    .values(
+                        id=new_id(),
+                        entity_id=entity_ids[idx],
+                        code_system=rc.candidate.code_system,
+                        code=rc.candidate.code,
+                        map_hit=rc.candidate.map_hit,
+                        lex_rank=rc.candidate.lex_rank,
+                        dense_rank=rc.candidate.dense_rank,
+                        fused=rc.candidate.fused_score,
+                        rerank=rc.rerank_logit,
+                        calibrated=rc.calibrated_prob,
+                    )
+                    .on_conflict_do_nothing()
+                )
+                await db.execute(cand_stmt)
+
+            top = calibrated[0]
+            proposal = CandidateProposal(
+                session_id=str(session_id),
+                code_system=top.candidate.code_system,
+                code=top.candidate.code,
+                label=top.candidate.label,
+                calibrated_prob=top.calibrated_prob,
+                evidence_segment_id=str(segment_id),
+                evidence_start=ent.char_start,
+                evidence_end=max(ent.char_start + 1, ent.char_end),
+                evidence_quote=ent.span_text,
+                canonical_concept=ent.canonical,
+                body_site=ent.body_site,
+                laterality=ent.laterality,
+            )
+            decision = decide_card_action(
+                turn_out.updated_state.active_cards,
+                proposal,
+                emit_cfg,
+                now_ms=int(seg.end_ms),
+            )
+            if decision.action in {EmitAction.PROPOSE, EmitAction.UPDATE, EmitAction.SUPERSEDE}:
+                existing_card = (
+                    await db.execute(
+                        select(SuggestionORM).where(
+                            SuggestionORM.session_id == session_id,
+                            SuggestionORM.code_system == proposal.code_system,
+                            SuggestionORM.code == proposal.code,
+                            SuggestionORM.status.in_([CardStatus.PROPOSED, CardStatus.ACCEPTED]),
+                        )
+                    )
+                ).scalar_one_or_none()
+                if existing_card is None:
+                    sug_id = new_id()
+                    await db.execute(
+                        insert(SuggestionORM).values(
+                            id=sug_id,
+                            session_id=session_id,
+                            code_system=proposal.code_system,
+                            code=proposal.code,
+                            confidence=proposal.calibrated_prob,
+                            status=CardStatus.PROPOSED,
+                            is_primary=False,
+                            evidence_segment_id=segment_id,
+                            evidence_start=proposal.evidence_start,
+                            evidence_end=proposal.evidence_end,
+                            evidence_quote=proposal.evidence_quote,
+                        )
+                    )
+                    await db.execute(
+                        insert(SuggestionEventORM).values(
+                            suggestion_id=sug_id,
+                            kind="proposed",
+                            payload={"confidence": proposal.calibrated_prob},
+                            actor_id=None,
+                            at_ms=int(seg.end_ms),
+                        )
+                    )
+                else:
+                    sug_id = existing_card.id
+                emitted_cards.append(
+                    {
+                        "id": str(sug_id),
+                        "code": proposal.code,
+                        "label": proposal.label,
+                        "confidence": proposal.calibrated_prob,
+                    }
+                )
+    finally:
+        executor.shutdown(wait=False)
+
+    service_proposals = detect_clinician_service_boundary(
+        text=turn_out.redacted_text,
+        speaker_role=seg.role,
+        discipline=sess.discipline,
+        segment_id=str(segment_id),
+        segment_start_ms=int(seg.start_ms),
+    )
+    first_proposal = service_proposals[0] if service_proposals else None
+    if redis is not None and hasattr(redis, "set"):
+        await redis.set(state_key, turn_out.updated_state.to_json(), ex=3600)
+    await db.flush()
+
+    return {
+        "segment_id": str(segment_id),
+        "text_redacted": turn_out.redacted_text,
+        "entities_count": len(all_ents),
         "emitted_cards": emitted_cards,
         "service_proposal": (
             {

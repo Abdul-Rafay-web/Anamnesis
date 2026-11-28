@@ -28,6 +28,7 @@ from uuid import UUID
 
 import structlog
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from pydantic import SecretStr
 
 from anamnesis.config import Settings
 from anamnesis.db.repositories import GatewaySessionStoreProtocol, SqlGatewaySessionStore
@@ -279,8 +280,17 @@ async def session_audio_websocket(websocket: WebSocket, session_id: UUID) -> Non
             {"type": "gateway.degraded", "degraded": degraded, "reason": reason},
         )
 
+    dg_override_key: str | None = getattr(app_state, "deepgram_api_key_override", None)
+    dg_override_model: str | None = getattr(app_state, "deepgram_model_override", None)
+    effective_dg_settings = settings.deepgram.model_copy(
+        update={
+            **({"api_key": SecretStr(dg_override_key)} if dg_override_key is not None else {}),
+            **({"model": dg_override_model} if dg_override_model is not None else {}),
+        }
+    )
+
     dg_session = DeepgramStreamingSession(
-        settings=settings.deepgram,
+        settings=effective_dg_settings,
         ring_buffer=ring,
         on_event=_on_deepgram_event,
         watermark_fn=lambda: turn_builder.last_committed_word_end_ms,
@@ -298,6 +308,24 @@ async def session_audio_websocket(websocket: WebSocket, session_id: UUID) -> Non
 
     LIVE_SESSIONS_GAUGE.inc()
     try:
+        using_real_dg = dg_transport is default_deepgram_transport
+        active_dg_key = effective_dg_settings.api_key.get_secret_value().strip()
+        if using_real_dg and (not active_dg_key or active_dg_key == "dev-placeholder-key"):
+            await _send_ws_json(
+                websocket,
+                ws_send_lock,
+                {
+                    "type": "gateway.degraded",
+                    "degraded": True,
+                    "reason": "deepgram_api_key_not_configured",
+                },
+            )
+            await websocket.close(
+                code=WS_POLICY_VIOLATION,
+                reason="Deepgram API key not configured",
+            )
+            return
+
         await dg_session.start()
         await _send_ws_json(
             websocket,

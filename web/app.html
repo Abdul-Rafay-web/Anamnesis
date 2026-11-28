@@ -221,6 +221,38 @@
 
       <!-- VIEW 2: LIVE 3-COLUMN SANCTUARY -->
       <section class="stage-view hidden" id="viewLive">
+        <!-- GUIDED LIVE ACOUSTIC CONSOLE -->
+        <div class="live-console-banner">
+          <div class="console-top-row">
+            <button type="button" class="record-hero-btn" id="heroRecordBtn">
+              <span style="width:10px;height:10px;border-radius:50%;background:currentColor;"></span>
+              <span id="heroRecordLabel">Start Live Recording</span>
+            </button>
+
+            <div class="console-wave-box">
+              <canvas id="liveMicWaveform" width="420" height="40"></canvas>
+              <span class="mono" style="font-size:0.74rem;color:#8EA198;white-space:nowrap;" id="audioTelemetryLabel">Mic Idle &middot; 16 kHz FIR</span>
+            </div>
+
+            <div class="console-meta-right">
+              <span class="pill" style="background:rgba(255,255,255,0.08);color:#D7E7E2;" id="asrEnginePill">Checking ASR...</span>
+              <button type="button" class="btn" style="min-height:38px;padding:0 0.9rem;font-size:0.78rem;background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.18);color:#F7F6F2;" id="openDgModalBtn">
+                Deepgram Key
+              </button>
+            </div>
+          </div>
+
+          <div class="console-bottom-strip">
+            <div class="interim-caption-bar">
+              <span class="mono" style="font-size:0.7rem;color:#7CE0C3;flex-shrink:0;">LIVE SPEECH</span>
+              <span id="liveInterimText" style="color:#A6B2AC;">Click &ldquo;Start Live Recording&rdquo; and speak naturally into your microphone...</span>
+            </div>
+            <div class="pipeline-ticker-bar">
+              <span id="pipelineActivityText">Step 1: Start recording or tap a sample utterance &rarr; Step 2: Accept ICD-10 cards &rarr; Step 3: Track CPT timers &rarr; Step 4: Finish &amp; Sign.</span>
+            </div>
+          </div>
+        </div>
+
         <div class="sanctuary-grid">
           <!-- LEFT: CONVERSATION STREAM -->
           <div class="surface-card">
@@ -423,6 +455,33 @@
       <div style="display:flex;justify-content:flex-end;gap:0.55rem;margin-top:1.25rem;">
         <button type="button" class="btn btn-ghost" id="cancelEditSvcBtn">Cancel</button>
         <button type="button" class="btn btn-primary" id="saveEditSvcBtn">Save Edit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEEPGRAM API KEY CONFIGURATION MODAL -->
+  <div id="deepgramModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <span class="pill pill-emerald" style="margin-bottom:0.75rem;">Real-Time Medical ASR</span>
+      <h2 style="font-size:1.45rem;margin-bottom:0.45rem;">Connect Deepgram Streaming</h2>
+      <p style="font-size:0.88rem;color:var(--ink-2);margin:0 0 1.2rem;">
+        Paste your Deepgram API key to stream real 16 kHz FIR-filtered PCM16 audio directly to Deepgram over WebSockets. Without a key, Anamnesis automatically uses your browser&rsquo;s live speech recognition + our real backend NLP.
+      </p>
+      <div class="field">
+        <label for="dgApiKeyInput">Deepgram API Key</label>
+        <input type="password" id="dgApiKeyInput" placeholder="Paste your Deepgram secret key..." />
+      </div>
+      <div class="field">
+        <label for="dgModelSelect">Deepgram Model</label>
+        <select id="dgModelSelect">
+          <option value="nova-3-medical">nova-3-medical (Medical &middot; English)</option>
+          <option value="nova-3">nova-3 (General &middot; Multilingual)</option>
+          <option value="nova-2-medical">nova-2-medical (Medical Legacy)</option>
+        </select>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:0.55rem;margin-top:1.25rem;">
+        <button type="button" class="btn btn-ghost" id="cancelDgBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="saveDgBtn">Connect Deepgram</button>
       </div>
     </div>
   </div>

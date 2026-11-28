@@ -1,6 +1,17 @@
 /**
  * UI 2 — Full Authenticated Clinical App Controller (`web/src/app/clinical_app.js`).
- * Wired 100% end-to-end to real PostgreSQL, Redis, FastAPI REST, and WebSocket Gateway APIs.
+ *
+ * Real Live Audio & Backend Pipeline:
+ *   - Real 60fps Microphone AnalyserNode Waveform (so you visibly see your voice live!)
+ *   - Mode A (Deepgram API key configured in .env or via Deepgram Key modal):
+ *       Browser Mic -> 31-tap FIR AudioWorklet (`/web/src/audio/pcm16_worklet.js`, 48->16 kHz)
+ *       -> binary 3,200B PCM16 frames over `WS /v1/ws/sessions/{id}` -> Deepgram Nova-3 Medical
+ *       -> live `transcript.interim` captions + `transcript.final` -> `POST .../segments/{id}/analyze`
+ *       -> real pgvector HNSW ICD-10 cards & clinician-gated backdated CPT timers!
+ *   - Mode B (No Deepgram key configured yet):
+ *       Browser Mic + live waveform + native Web Speech API (`SpeechRecognition`)
+ *       -> live interim captions -> `POST /v1/sessions/{id}/utterance` -> real AES-GCM + Redact +
+ *       Phase 4/5/6 NLP + pgvector ICD-10 cards & CPT service proposals!
  */
 
 const API_BASE = window.ANAMNESIS_API_BASE || "";
@@ -10,6 +21,7 @@ const appState = {
   accessToken: sessionStorage.getItem("anamnesis_access_token") || "",
   refreshToken: sessionStorage.getItem("anamnesis_refresh_token") || "",
   principal: null,
+  asrStatus: { deepgram_configured: false, deepgram_model: "nova-3-medical" },
   payers: [],
   codeSets: [],
   patients: [],
@@ -23,9 +35,30 @@ const appState = {
   billingPreview: null,
   lastCapsule: null,
   pendingConsentSessionId: null,
+  // Live microphone & ASR runtime state
+  isRecording: false,
+  recordingMode: null, // "deepgram" | "webspeech"
   liveWs: null,
   micStream: null,
+  audioCtx: null,
+  analyserNode: null,
+  workletNode: null,
+  speechRec: null,
+  pcmFramesSent: 0,
+  clockIntervalId: null,
 };
+
+function setPipelineStatus(text) {
+  const el = document.getElementById("pipelineActivityText");
+  if (el) el.textContent = text;
+}
+
+function setInterimCaption(text, active = false) {
+  const el = document.getElementById("liveInterimText");
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = active ? "#FFFFFF" : "#A6B2AC";
+}
 
 function startAuthWaveform() {
   const canvas = document.getElementById("authWaveformCanvas");
@@ -35,14 +68,11 @@ function startAuthWaveform() {
 
   let phase = 0;
   function frame() {
-    if (document.getElementById("authViewport")?.classList.contains("hidden")) {
-      return;
-    }
+    if (document.getElementById("authViewport")?.classList.contains("hidden")) return;
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
     phase += 0.032;
-
     const bars = 42;
     const gap = w / bars;
     const mid = h / 2;
@@ -58,6 +88,45 @@ function startAuthWaveform() {
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+}
+
+function startLiveMicWaveformLoop() {
+  const canvas = document.getElementById("liveMicWaveform");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const freqBuf = new Uint8Array(64);
+  function draw() {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const bars = 40;
+    const gap = w / bars;
+    const mid = h / 2;
+
+    if (appState.isRecording && appState.analyserNode) {
+      appState.analyserNode.getByteFrequencyData(freqBuf);
+      for (let i = 0; i < bars; i++) {
+        const raw = freqBuf[i % freqBuf.length] / 255.0;
+        const bh = Math.max(4, raw * (h - 6));
+        ctx.fillStyle = raw > 0.55 ? "#E0724A" : "#7CE0C3";
+        ctx.beginPath();
+        ctx.roundRect(i * gap + 1.5, mid - bh / 2, Math.max(3, gap * 0.52), bh, 99);
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    } else {
+      // Quiet flat baseline when mic is idle
+      for (let i = 0; i < bars; i++) {
+        ctx.fillStyle = "rgba(142, 161, 152, 0.32)";
+        ctx.beginPath();
+        ctx.roundRect(i * gap + 1.5, mid - 2, Math.max(3, gap * 0.52), 4, 99);
+        ctx.fill();
+      }
+    }
+  }
+  requestAnimationFrame(draw);
 }
 
 function formatClock(ms) {
@@ -76,7 +145,7 @@ function showBanner(message, type = "ok") {
   el.className = `toast-bar ${type === "error" ? "error" : ""}`;
   el.classList.remove("hidden");
   clearTimeout(showBanner._timer);
-  showBanner._timer = setTimeout(() => el.classList.add("hidden"), 5500);
+  showBanner._timer = setTimeout(() => el.classList.add("hidden"), 6000);
 }
 
 function showAuthAlert(message, type = "error") {
@@ -95,6 +164,7 @@ function setTokens(access, refresh) {
 }
 
 function clearTokens() {
+  stopLiveRecording();
   appState.accessToken = "";
   appState.refreshToken = "";
   sessionStorage.removeItem("anamnesis_access_token");
@@ -138,6 +208,20 @@ async function apiFetch(path, options = {}, retryAuth = true) {
   return res.json();
 }
 
+function updateAsrBadge() {
+  const pill = document.getElementById("asrEnginePill");
+  if (!pill) return;
+  if (appState.asrStatus.deepgram_configured) {
+    pill.textContent = `Deepgram ${appState.asrStatus.deepgram_model} Connected`;
+    pill.style.background = "rgba(124, 224, 195, 0.16)";
+    pill.style.color = "#7CE0C3";
+  } else {
+    pill.textContent = "Browser Live Speech (Add Deepgram Key for Nova-3)";
+    pill.style.background = "rgba(224, 114, 74, 0.22)";
+    pill.style.color = "#F6B39A";
+  }
+}
+
 function switchView(viewName) {
   const map = { queue: "viewQueue", live: "viewLive", review: "viewReview", audit: "viewAudit" };
   Object.entries(map).forEach(([k, id]) => {
@@ -146,6 +230,7 @@ function switchView(viewName) {
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-view") === viewName);
   });
+  if (viewName === "live") startLiveMicWaveformLoop();
   if (viewName === "review" && appState.activeSession) loadReviewDrawer();
   if (viewName === "audit") loadAuditLedger();
 }
@@ -153,6 +238,7 @@ function switchView(viewName) {
 async function bootstrapClinic() {
   const data = await apiFetch("/v1/clinic/bootstrap");
   appState.principal = data.principal;
+  appState.asrStatus = data.asr_status || { deepgram_configured: false, deepgram_model: "nova-3-medical" };
   appState.payers = data.payers || [];
   appState.codeSets = data.code_sets || [];
   appState.patients = data.patients || [];
@@ -167,6 +253,7 @@ async function bootstrapClinic() {
   document.getElementById("authViewport")?.classList.add("hidden");
   document.getElementById("appShell")?.classList.remove("hidden");
 
+  updateAsrBadge();
   renderQueueSelectors();
   renderSessionsList();
 }
@@ -253,6 +340,7 @@ function openConsentModal(sess) {
 }
 
 async function activateSessionInRoom(sess) {
+  stopLiveRecording();
   appState.activeSession = sess;
   appState.clockMs = Math.max(0, Number(sess.audio_ms || 0));
   appState.paused = sess.status === "paused";
@@ -271,7 +359,13 @@ async function activateSessionInRoom(sess) {
   if (livePill) livePill.textContent = sess.status.toUpperCase();
 
   updateClockUi();
+  updateAsrBadge();
   switchView("live");
+  setPipelineStatus(
+    appState.asrStatus.deepgram_configured
+      ? `Ready — click "Start Live Recording" to stream 16 kHz audio to Deepgram ${appState.asrStatus.deepgram_model}.`
+      : 'Ready — click "Start Live Recording" to speak now (Browser Speech → real Backend NLP), or click "Deepgram Key" to connect Nova-3 Medical.',
+  );
   await refreshActiveSessionData();
 }
 
@@ -283,10 +377,34 @@ function updateClockUi() {
   if (orb) {
     orb.className = "live-orb";
     if (appState.paused) orb.classList.add("paused");
-    else if (appState.activeSession) orb.classList.add("live");
+    else if (appState.isRecording || appState.activeSession) orb.classList.add("live");
   }
   const pBtn = document.getElementById("pauseToggleBtn");
   if (pBtn) pBtn.textContent = appState.paused ? "Resume" : "Pause";
+}
+
+function syncRecordButtonsUi() {
+  const heroBtn = document.getElementById("heroRecordBtn");
+  const heroLbl = document.getElementById("heroRecordLabel");
+  const topBtn = document.getElementById("micStreamBtn");
+  const tag = document.getElementById("wsStateTag");
+
+  if (appState.isRecording) {
+    heroBtn?.classList.add("recording");
+    if (heroLbl) heroLbl.textContent = "Stop Recording";
+    if (topBtn) topBtn.textContent = "Stop Mic";
+    if (tag) {
+      tag.textContent =
+        appState.recordingMode === "deepgram"
+          ? `Deepgram ${appState.asrStatus.deepgram_model} Live`
+          : "Browser Live Speech Active";
+    }
+  } else {
+    heroBtn?.classList.remove("recording");
+    if (heroLbl) heroLbl.textContent = "Start Live Recording";
+    if (topBtn) topBtn.textContent = "Mic Live";
+    if (tag) tag.textContent = "Pipeline Ready";
+  }
 }
 
 async function refreshActiveSessionData() {
@@ -315,7 +433,7 @@ function renderTranscript() {
   if (!el) return;
   if (!appState.transcript.length) {
     el.innerHTML =
-      '<div style="padding:1.5rem 0.5rem;text-align:center;color:var(--ink-3);font-size:0.88rem;">Waiting for speech. Stream live audio or tap a quick clinical turn below.</div>';
+      '<div style="padding:1.5rem 0.5rem;text-align:center;color:var(--ink-3);font-size:0.88rem;">Click <strong>Start Live Recording</strong> above and speak, or tap a clinical test phrase below.</div>';
     return;
   }
 
@@ -376,7 +494,7 @@ function renderCards() {
   const visible = appState.suggestions.filter((s) => s.status !== "declined");
   if (!visible.length) {
     listEl.innerHTML =
-      '<div style="padding:1.5rem 0.5rem;text-align:center;color:var(--ink-3);font-size:0.88rem;">Eligible diagnosis cards appear here with verbatim quotes. Denied symptoms are automatically filtered.</div>';
+      '<div style="padding:1.5rem 0.5rem;text-align:center;color:var(--ink-3);font-size:0.88rem;">Eligible ICD-10 cards appear here as symptoms are spoken. Denied symptoms are automatically filtered out.</div>';
     return;
   }
 
@@ -428,11 +546,26 @@ function renderCards() {
             at_ms: appState.clockMs,
           }),
         });
+        setPipelineStatus(`Clinician marked card as ${act === "decline" ? "declined" : act === "primary" ? "primary diagnosis #1" : "accepted"}.`);
         await refreshActiveSessionData();
       } catch (err) {
         showBanner(err.message, "error");
       }
     });
+  });
+}
+
+function showServiceProposalBanner(prop) {
+  const bannerEl = document.getElementById("serviceProposalBanner");
+  if (!prop || !bannerEl) return;
+  bannerEl.innerHTML = `
+    <span><strong>Detected ${prop.cpt_code}</strong> backdated to <span class="mono">${formatClock(prop.backdated_start_ms)}</span></span>
+    <button type="button" class="btn btn-primary" style="min-height:36px;font-size:0.78rem;" id="confirmDetectedSvcBtn">Confirm Start</button>
+  `;
+  bannerEl.classList.remove("hidden");
+  document.getElementById("confirmDetectedSvcBtn")?.addEventListener("click", async () => {
+    await startServiceTimer(prop.cpt_code, prop.backdated_start_ms, "detected");
+    bannerEl.classList.add("hidden");
   });
 }
 
@@ -465,7 +598,7 @@ function renderBillingAndRibbon() {
             </div>`;
           })
           .join("")
-      : '<div style="font-size:0.84rem;color:var(--ink-3);text-align:center;padding:0.5rem;">Tap a service tile above to begin tracking minutes.</div>';
+      : '<div style="font-size:0.84rem;color:var(--ink-3);text-align:center;padding:0.5rem;">Tap a service tile above to track therapy minutes.</div>';
   }
 
   const running = (prev.active_services || []).find((s) => s.status === "running");
@@ -519,6 +652,293 @@ function renderBillingAndRibbon() {
         })
         .join("");
     }
+  }
+}
+
+async function submitUtterance(role, text) {
+  if (!appState.activeSession || !text.trim()) return;
+  const startMs = appState.clockMs;
+  const endMs = startMs + 4_500;
+  setPipelineStatus(`Processing ${role} turn through AES-GCM encryption, PHI redaction, ConText, & pgvector HNSW...`);
+  try {
+    const res = await apiFetch(`/v1/sessions/${appState.activeSession.id}/utterance`, {
+      method: "POST",
+      body: JSON.stringify({ role, text: text.trim(), start_ms: startMs, end_ms: endMs }),
+    });
+    appState.clockMs = endMs;
+    updateClockUi();
+
+    const cardsFound = (res.emitted_cards || []).map((c) => c.code);
+    const negatedCount = (res.entities || []).filter((e) => !e.eligible).length;
+    const summaryParts = [`Turn #${res.seq} encrypted & redacted`];
+    if (negatedCount > 0) summaryParts.push(`${negatedCount} denied/ineligible span(s) blocked`);
+    if (cardsFound.length > 0) summaryParts.push(`emitted ${cardsFound.join(", ")}`);
+    if (res.service_proposal) {
+      summaryParts.push(`proposed timer ${res.service_proposal.cpt_code}`);
+      showServiceProposalBanner(res.service_proposal);
+    }
+    setPipelineStatus(summaryParts.join(" → "));
+    await refreshActiveSessionData();
+  } catch (err) {
+    showBanner(err.message, "error");
+    setPipelineStatus(`Error processing turn: ${err.message}`);
+  }
+}
+
+async function startServiceTimer(cptCode, startMs, source = "manual") {
+  if (!appState.activeSession) return;
+  try {
+    await apiFetch(`/v1/sessions/${appState.activeSession.id}/services/start`, {
+      method: "POST",
+      body: JSON.stringify({ cpt_code: cptCode, start_ms: startMs, source }),
+    });
+    setPipelineStatus(`Active timer switched atomically to ${cptCode} at ${formatClock(startMs)} (GiST non-overlap verified).`);
+    await refreshActiveSessionData();
+  } catch (err) {
+    showBanner(err.message, "error");
+  }
+}
+
+function stopLiveRecording() {
+  appState.isRecording = false;
+  appState.recordingMode = null;
+
+  if (appState.clockIntervalId) {
+    clearInterval(appState.clockIntervalId);
+    appState.clockIntervalId = null;
+  }
+  if (appState.speechRec) {
+    try {
+      appState.speechRec.onend = null;
+      appState.speechRec.stop();
+    } catch {
+      /* ignore */
+    }
+    appState.speechRec = null;
+  }
+  if (appState.liveWs) {
+    try {
+      if (appState.liveWs.readyState === WebSocket.OPEN) {
+        appState.liveWs.send(JSON.stringify({ type: "finalize" }));
+      }
+      appState.liveWs.close();
+    } catch {
+      /* ignore */
+    }
+    appState.liveWs = null;
+  }
+  if (appState.workletNode) {
+    try {
+      appState.workletNode.disconnect();
+    } catch {
+      /* ignore */
+    }
+    appState.workletNode = null;
+  }
+  if (appState.micStream) {
+    appState.micStream.getTracks().forEach((t) => t.stop());
+    appState.micStream = null;
+  }
+  if (appState.audioCtx) {
+    appState.audioCtx.close().catch(() => {});
+    appState.audioCtx = null;
+  }
+  appState.analyserNode = null;
+
+  const tele = document.getElementById("audioTelemetryLabel");
+  if (tele) tele.textContent = "Mic Idle · 16 kHz FIR";
+  setInterimCaption('Recording paused. Click "Start Live Recording" to resume listening...', false);
+  syncRecordButtonsUi();
+  updateClockUi();
+  startLiveMicWaveformLoop();
+}
+
+async function startBrowserWebSpeechFallback() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    setInterimCaption("Browser SpeechRecognition unavailable in this browser — click Deepgram Key above or use Chrome/Edge.", false);
+    setPipelineStatus("Microphone waveform is live! Add a Deepgram key for universal ASR in any browser (including Firefox).");
+    return;
+  }
+
+  appState.recordingMode = "webspeech";
+  syncRecordButtonsUi();
+  setInterimCaption("Listening live via Browser Speech — speak a symptom like 'My right knee aches going down stairs'...", true);
+  setPipelineStatus("Live mic active (Browser Speech → real AES-GCM + Phase 4/5/6 Backend NLP). Add a Deepgram key anytime for Nova-3 Medical.");
+
+  const rec = new SpeechRec();
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.lang = "en-US";
+
+  rec.onresult = (event) => {
+    let interimStr = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const transcript = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        const activeRole = document.getElementById("uttRole")?.value || "patient";
+        setInterimCaption(`Committed: "${transcript.trim()}"`, false);
+        submitUtterance(activeRole, transcript.trim());
+      } else {
+        interimStr += transcript;
+      }
+    }
+    if (interimStr) {
+      setInterimCaption(`Listening: "${interimStr}"`, true);
+    }
+  };
+
+  rec.onerror = (ev) => {
+    if (ev.error !== "no-speech" && ev.error !== "aborted") {
+      setPipelineStatus(`Browser speech notice: ${ev.error}. Click "Deepgram Key" for dedicated medical streaming.`);
+    }
+  };
+
+  rec.onend = () => {
+    // Auto-restart continuous listening while recording is active
+    if (appState.isRecording && appState.recordingMode === "webspeech") {
+      try {
+        rec.start();
+      } catch {
+        /* ignore */
+      }
+    }
+  };
+
+  appState.speechRec = rec;
+  rec.start();
+}
+
+async function startDeepgramAudioWorkletPipeline(audioCtx, micSource) {
+  appState.recordingMode = "deepgram";
+  appState.pcmFramesSent = 0;
+  syncRecordButtonsUi();
+  setInterimCaption(`Connecting 16 kHz FIR AudioWorklet to Deepgram ${appState.asrStatus.deepgram_model}...`, true);
+  setPipelineStatus("Opening authenticated WebSocket Gateway with first-frame JSON auth...");
+
+  await audioCtx.audioWorklet.addModule("/web/src/audio/pcm16_worklet.js");
+  const workletNode = new AudioWorkletNode(audioCtx, "anamnesis-pcm16-worklet");
+  appState.workletNode = workletNode;
+  micSource.connect(workletNode);
+
+  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const ws = new WebSocket(`${proto}//${window.location.host}/v1/ws/sessions/${appState.activeSession.id}`);
+  ws.binaryType = "arraybuffer";
+  appState.liveWs = ws;
+
+  let wsReady = false;
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: "auth", access_token: appState.accessToken, last_seen_seq: 0 }));
+  };
+
+  workletNode.port.onmessage = (evt) => {
+    if (!appState.isRecording || !wsReady || ws.readyState !== WebSocket.OPEN) return;
+    if (appState.paused) return;
+    const pcmBuf = evt.data;
+    ws.send(pcmBuf);
+    appState.pcmFramesSent += 1;
+    appState.clockMs += 100;
+    if (appState.pcmFramesSent % 5 === 0) {
+      updateClockUi();
+      const tele = document.getElementById("audioTelemetryLabel");
+      if (tele) {
+        tele.textContent = `16 kHz FIR · ${appState.pcmFramesSent} frames · ${Math.round(ws.bufferedAmount / 1024)} KB buf`;
+      }
+    }
+  };
+
+  ws.onmessage = async (evt) => {
+    const msg = JSON.parse(evt.data);
+    if (msg.type === "session.ready") {
+      wsReady = true;
+      setInterimCaption(`Deepgram ${appState.asrStatus.deepgram_model} listening — speak naturally into your microphone...`, true);
+      setPipelineStatus(`Streaming 31-tap FIR 16 kHz PCM16 frames to Deepgram ${appState.asrStatus.deepgram_model} (shard ${msg.shard}).`);
+    } else if (msg.type === "transcript.interim") {
+      setInterimCaption(`[${msg.role}] ${msg.text}`, true);
+    } else if (msg.type === "transcript.final") {
+      setInterimCaption(`Finalized: "${msg.text}"`, false);
+      setPipelineStatus(`Deepgram finalized Turn #${msg.seq} → Running live Phase 4/5/6 NLP & pgvector retrieval...`);
+      try {
+        const analysis = await apiFetch(
+          `/v1/sessions/${appState.activeSession.id}/segments/${msg.segment_id}/analyze`,
+          { method: "POST" },
+        );
+        if (analysis.service_proposal) showServiceProposalBanner(analysis.service_proposal);
+        const codes = (analysis.emitted_cards || []).map((c) => c.code);
+        setPipelineStatus(
+          codes.length
+            ? `Deepgram Turn #${msg.seq} → Emitted ${codes.join(", ")}!`
+            : `Deepgram Turn #${msg.seq} analyzed & persisted.`,
+        );
+      } catch (err) {
+        setPipelineStatus(`Turn #${msg.seq} persisted (${err.message})`);
+      }
+      await refreshActiveSessionData();
+    } else if (msg.type === "gateway.degraded") {
+      showBanner(`Deepgram status: ${msg.reason}. Switching to Browser Live Speech fallback.`, "error");
+      ws.close();
+      await startBrowserWebSpeechFallback();
+    }
+  };
+
+  ws.onerror = () => {
+    if (appState.isRecording && !wsReady) {
+      showBanner("Could not reach Deepgram (check API key or network) — falling back to Browser Live Speech.", "error");
+      startBrowserWebSpeechFallback();
+    }
+  };
+}
+
+async function toggleRealMicrophoneStream() {
+  if (!appState.activeSession) {
+    showBanner("Open a consented visit first.", "error");
+    return;
+  }
+  if (appState.isRecording) {
+    stopLiveRecording();
+    return;
+  }
+
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Microphone API requires localhost or HTTPS.");
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+    });
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioCtx();
+    if (audioCtx.state === "suspended") await audioCtx.resume();
+
+    const micSource = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128;
+    micSource.connect(analyser);
+
+    appState.micStream = stream;
+    appState.audioCtx = audioCtx;
+    appState.analyserNode = analyser;
+    appState.isRecording = true;
+
+    startLiveMicWaveformLoop();
+    updateClockUi();
+
+    if (appState.asrStatus.deepgram_configured) {
+      await startDeepgramAudioWorkletPipeline(audioCtx, micSource);
+    } else {
+      appState.clockIntervalId = setInterval(() => {
+        if (!appState.paused && appState.isRecording) {
+          appState.clockMs += 500;
+          updateClockUi();
+        }
+      }, 500);
+      const tele = document.getElementById("audioTelemetryLabel");
+      if (tele) tele.textContent = "Live Mic Active · Browser Speech";
+      await startBrowserWebSpeechFallback();
+    }
+  } catch (err) {
+    stopLiveRecording();
+    showBanner(`Microphone error: ${err.message}`, "error");
   }
 }
 
@@ -579,56 +999,6 @@ async function loadAuditLedger() {
       .join("");
   } catch (err) {
     showBanner(err.message, "error");
-  }
-}
-
-async function toggleRealMicrophoneStream() {
-  if (!appState.activeSession) return;
-  const btn = document.getElementById("micStreamBtn");
-  const tag = document.getElementById("wsStateTag");
-
-  if (appState.liveWs) {
-    try {
-      appState.liveWs.send(JSON.stringify({ type: "finalize" }));
-      appState.liveWs.close();
-    } catch {
-      /* ignore */
-    }
-    appState.micStream?.getTracks().forEach((t) => t.stop());
-    appState.liveWs = null;
-    appState.micStream = null;
-    if (btn) btn.textContent = "Mic Live";
-    if (tag) tag.textContent = "Pipeline Ready";
-    return;
-  }
-
-  try {
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${proto}//${window.location.host}/v1/ws/sessions/${appState.activeSession.id}`);
-    ws.binaryType = "arraybuffer";
-    ws.onopen = () => {
-      ws.send(JSON.stringify({ type: "auth", access_token: appState.accessToken, last_seen_seq: 0 }));
-      if (tag) tag.textContent = "Authenticating WS";
-    };
-    ws.onmessage = (evt) => {
-      const msg = JSON.parse(evt.data);
-      if (msg.type === "session.ready") {
-        if (tag) tag.textContent = "Live 16 kHz WS";
-        showBanner("Live WebSocket connected with first-frame JSON auth.", "ok");
-      } else if (msg.type === "transcript.final") {
-        refreshActiveSessionData();
-      }
-    };
-    ws.onerror = () => {
-      showBanner("WebSocket closed — add a Deepgram API key in .env for live ASR, or use the live composer.", "error");
-    };
-    if (navigator.mediaDevices?.getUserMedia) {
-      appState.micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    }
-    appState.liveWs = ws;
-    if (btn) btn.textContent = "Stop Mic";
-  } catch (err) {
-    showBanner(`Mic error: ${err.message}`, "error");
   }
 }
 
@@ -709,6 +1079,32 @@ function wireEvents() {
   document.getElementById("refreshQueueBtn")?.addEventListener("click", bootstrapClinic);
   document.getElementById("refreshAuditBtn")?.addEventListener("click", loadAuditLedger);
 
+  // Deepgram Runtime Key Modal
+  document.getElementById("openDgModalBtn")?.addEventListener("click", () => {
+    document.getElementById("deepgramModal")?.classList.remove("hidden");
+  });
+  document.getElementById("cancelDgBtn")?.addEventListener("click", () => {
+    document.getElementById("deepgramModal")?.classList.add("hidden");
+  });
+  document.getElementById("saveDgBtn")?.addEventListener("click", async () => {
+    const key = document.getElementById("dgApiKeyInput")?.value.trim();
+    const model = document.getElementById("dgModelSelect")?.value || "nova-3-medical";
+    if (!key) return showBanner("Please enter a valid Deepgram API key.", "error");
+    try {
+      const res = await apiFetch("/v1/clinic/deepgram-key", {
+        method: "POST",
+        body: JSON.stringify({ api_key: key, model }),
+      });
+      appState.asrStatus = res;
+      updateAsrBadge();
+      document.getElementById("deepgramModal")?.classList.add("hidden");
+      showBanner(`Deepgram ${res.deepgram_model} connected! Click "Start Live Recording" to stream 16 kHz PCM16 audio.`, "ok");
+      setPipelineStatus(`Deepgram ${res.deepgram_model} ready — click Start Live Recording to stream.`);
+    } catch (err) {
+      showBanner(err.message, "error");
+    }
+  });
+
   document.getElementById("newPatientForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const mrn = document.getElementById("newPatientMrn")?.value.trim();
@@ -739,7 +1135,7 @@ function wireEvents() {
           discipline: document.getElementById("schedDiscipline")?.value || "pt",
         }),
       });
-      showBanner(`Encounter scheduled with fresh 256-bit DEK.`, "ok");
+      showBanner("Encounter scheduled with fresh 256-bit DEK.", "ok");
       await bootstrapClinic();
       openConsentModal(created);
     } catch (err) {
@@ -775,19 +1171,27 @@ function wireEvents() {
     renderCards();
   });
   document.getElementById("micStreamBtn")?.addEventListener("click", toggleRealMicrophoneStream);
+  document.getElementById("heroRecordBtn")?.addEventListener("click", toggleRealMicrophoneStream);
+
   document.getElementById("pauseToggleBtn")?.addEventListener("click", async () => {
     if (!appState.activeSession) return;
     const sid = appState.activeSession.id;
     try {
       if (!appState.paused) {
         await apiFetch(`/v1/sessions/${sid}/pause`, { method: "POST", body: JSON.stringify({ at_ms: appState.clockMs }) });
+        if (appState.liveWs?.readyState === WebSocket.OPEN) {
+          appState.liveWs.send(JSON.stringify({ type: "pause" }));
+        }
         appState.paused = true;
         appState.clockMs += 120_000;
         showBanner("Encounter paused — interval recorded for subtraction.", "ok");
       } else {
         await apiFetch(`/v1/sessions/${sid}/resume`, { method: "POST", body: JSON.stringify({ at_ms: appState.clockMs }) });
+        if (appState.liveWs?.readyState === WebSocket.OPEN) {
+          appState.liveWs.send(JSON.stringify({ type: "resume" }));
+        }
         appState.paused = false;
-        showBanner("Encounter resumed — 2m pause excluded from billable time.", "ok");
+        showBanner("Encounter resumed — pause excluded from billable time.", "ok");
       }
       updateClockUi();
       await refreshActiveSessionData();
@@ -795,36 +1199,6 @@ function wireEvents() {
       showBanner(err.message, "error");
     }
   });
-
-  async function submitUtterance(role, text) {
-    if (!appState.activeSession) return;
-    const startMs = appState.clockMs;
-    const endMs = startMs + 4_500;
-    try {
-      const res = await apiFetch(`/v1/sessions/${appState.activeSession.id}/utterance`, {
-        method: "POST",
-        body: JSON.stringify({ role, text, start_ms: startMs, end_ms: endMs }),
-      });
-      appState.clockMs = endMs;
-      updateClockUi();
-
-      const bannerEl = document.getElementById("serviceProposalBanner");
-      if (res.service_proposal && bannerEl) {
-        bannerEl.innerHTML = `
-          <span><strong>Detected ${res.service_proposal.cpt_code}</strong> backdated to <span class="mono">${formatClock(res.service_proposal.backdated_start_ms)}</span></span>
-          <button type="button" class="btn btn-primary" style="min-height:36px;font-size:0.78rem;" id="confirmDetectedSvcBtn">Confirm Start</button>
-        `;
-        bannerEl.classList.remove("hidden");
-        document.getElementById("confirmDetectedSvcBtn")?.addEventListener("click", async () => {
-          await startServiceTimer(res.service_proposal.cpt_code, res.service_proposal.backdated_start_ms, "detected");
-          bannerEl.classList.add("hidden");
-        });
-      }
-      await refreshActiveSessionData();
-    } catch (err) {
-      showBanner(err.message, "error");
-    }
-  }
 
   document.getElementById("utteranceForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -842,20 +1216,6 @@ function wireEvents() {
     });
   });
 
-  async function startServiceTimer(cptCode, startMs, source = "manual") {
-    if (!appState.activeSession) return;
-    try {
-      await apiFetch(`/v1/sessions/${appState.activeSession.id}/services/start`, {
-        method: "POST",
-        body: JSON.stringify({ cpt_code: cptCode, start_ms: startMs, source }),
-      });
-      showBanner(`Started ${cptCode} at ${formatClock(startMs)}.`, "ok");
-      await refreshActiveSessionData();
-    } catch (err) {
-      showBanner(err.message, "error");
-    }
-  }
-
   document.querySelectorAll(".service-pad").forEach((pad) => {
     pad.addEventListener("click", () => {
       const cpt = pad.getAttribute("data-cpt");
@@ -872,10 +1232,7 @@ function wireEvents() {
   document.getElementById("stopActiveSvcBtn")?.addEventListener("click", async () => {
     if (!appState.activeSession || !appState.billingPreview) return;
     const running = (appState.billingPreview.active_services || []).find((s) => s.status === "running");
-    if (!running) {
-      showBanner("No running timer to stop.", "error");
-      return;
-    }
+    if (!running) return showBanner("No running timer to stop.", "error");
     try {
       const endMs = Math.max(running.start_ms + 60_000, appState.clockMs);
       appState.clockMs = endMs;

@@ -54,9 +54,12 @@ async def test_dual_ui_assets_and_end_to_end_authenticated_clinical_app_flow() -
                     "/web/src/styles/app.css",
                     "/web/src/landing/landing.js",
                     "/web/src/app/clinical_app.js",
+                    "/web/src/audio/pcm16_worklet.js",
                 ):
                     r = await client.get(asset)
                     assert r.status_code == 200
+                    if asset.endswith("pcm16_worklet.js"):
+                        assert "anamnesis-pcm16-worklet" in r.text
 
                 # 2. Provision a fresh clinician account via POST /v1/auth/register
                 unique_email = f"ui-clin-{new_id()}@meridianrehab.org"
@@ -71,14 +74,29 @@ async def test_dual_ui_assets_and_end_to_end_authenticated_clinical_app_flow() -
                 assert reg_res.status_code == 201
                 headers = {"Authorization": f"Bearer {reg_res.json()['access_token']}"}
 
-                # 3. Bootstrap clinic metadata (payers, code sets, patients)
+                # 3. Bootstrap clinic metadata (payers, code sets, patients, ASR status)
                 boot = await client.get("/v1/clinic/bootstrap", headers=headers)
                 assert boot.status_code == 200
                 boot_json = boot.json()
+                assert "asr_status" in boot_json
+                assert "deepgram_configured" in boot_json["asr_status"]
+                assert "deepgram_model" in boot_json["asr_status"]
                 medicare = next(p for p in boot_json["payers"] if p["name"] == "Medicare Part B")
                 pt_cs = next(
                     cs for cs in boot_json["code_sets"] if cs["name"] == "outpatient_pt_default"
                 )
+
+                # 3b. Runtime Deepgram key update via POST /v1/clinic/deepgram-key
+                dg_cfg = await client.post(
+                    "/v1/clinic/deepgram-key",
+                    json={"api_key": "dg-test-runtime-key-123456", "model": "nova-3-medical"},
+                    headers=headers,
+                )
+                assert dg_cfg.status_code == 200
+                assert dg_cfg.json()["deepgram_configured"] is True
+                assert dg_cfg.json()["deepgram_model"] == "nova-3-medical"
+                boot_after_dg = (await client.get("/v1/clinic/bootstrap", headers=headers)).json()
+                assert boot_after_dg["asr_status"]["deepgram_configured"] is True
 
                 # 4. Register opaque patient MRN, schedule visit, record mandatory consent
                 mrn = f"MRN-{str(new_id())[-8:].upper()}"
@@ -151,6 +169,16 @@ async def test_dual_ui_assets_and_end_to_end_authenticated_clinical_app_flow() -
                 )
                 assert u3.status_code == 201
                 assert u3.json()["service_proposal"]["cpt_code"] == "97110"
+
+                # 5b. Inline Deepgram segment analysis endpoint (no duplicate segment rows)
+                seg2_id = u2.json()["segment_id"]
+                analyze_res = await client.post(
+                    f"/v1/sessions/{session_id}/segments/{seg2_id}/analyze",
+                    headers=headers,
+                )
+                assert analyze_res.status_code == 200
+                assert analyze_res.json()["segment_id"] == seg2_id
+                assert "M25.561" in [c["code"] for c in analyze_res.json()["emitted_cards"]]
 
                 # 6. Pause & Resume + Audit Ledger verification
                 p_res = await client.post(
