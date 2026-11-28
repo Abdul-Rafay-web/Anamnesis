@@ -33,3 +33,4 @@ COPY --from=builder --chown=10001:10001 /app /app
 USER 10001:10001
 
 CMD ["python", "-m", "anamnesis.streaming.worker"]
+
