@@ -3,119 +3,172 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Anamnesis — Clinical Documentation &amp; Therapy Billing</title>
-  <link rel="stylesheet" href="/web/src/styles/tokens.css?v=5" />
-  <link rel="stylesheet" href="/web/src/styles/landing.css?v=5" />
+  <title>Anamnesis — Precision Clinical Scribe &amp; Therapy Chronometer</title>
+  <link rel="stylesheet" href="/web/src/styles/tokens.css?v=7" />
+  <link rel="stylesheet" href="/web/src/styles/landing.css?v=7" />
 </head>
 <body>
-  <header class="nav-shell">
-    <div class="nav-inner">
-      <a href="/" class="brand-mark">
-        <span class="brand-square"></span>
+  <div class="dock-wrap">
+    <header class="floating-dock">
+      <a href="/" class="brand-lockup">
+        <span class="vermilion-diode"></span>
         <span>Anamnesis</span>
       </a>
 
-      <nav class="nav-links" aria-label="Primary">
-        <a href="#product">Product</a>
-        <a href="#billing">Billing</a>
+      <nav class="dock-links" aria-label="Primary">
+        <a href="#instrument">Instrument</a>
+        <a href="#billing">Chronometer</a>
         <a href="#privacy">Privacy</a>
       </nav>
 
-      <div class="nav-actions">
+      <div class="dock-actions">
         <button type="button" class="btn btn-ghost" id="themeToggleBtn">Dark</button>
-        <a href="/app" class="btn btn-dark">Sign In &rarr;</a>
+        <a href="/app" class="btn btn-primary">Enter Studio &rarr;</a>
       </div>
-    </div>
-  </header>
+    </header>
+  </div>
 
   <main>
-    <!-- CENTERED EDITORIAL HERO -->
-    <section class="hero-section">
-      <div class="wrap">
-        <div class="hero-eyebrow">
-          <span class="hero-dot"></span>
-          <span>For Physical, Occupational &amp; Speech Therapy Clinics</span>
-        </div>
-
-        <h1 class="hero-title">
-          Listen to the patient. <span>The chart writes itself.</span>
-        </h1>
-
-        <p class="hero-subtitle">
-          Ambient clinical listening that drafts complete SOAP notes, distinguishes confirmed diagnoses
-          from ruled-out symptoms, and calculates exact Medicare and commercial therapy units.
-        </p>
-
-        <div class="hero-cta-row">
-          <a href="/app" class="btn btn-primary">Open Workspace &rarr;</a>
-          <a href="#billing" class="btn">Try Billing Calculator</a>
-        </div>
-
-        <!-- SINGLE SCULPTURAL LIVE PREVIEW -->
-        <div class="preview-window" aria-label="Encounter Preview">
-          <div class="preview-bar">
-            <div style="display:flex;align-items:center;gap:0.55rem;font-size:0.8rem;font-weight:500;">
-              <span class="hero-dot"></span>
-              <span id="stageStatusText">Listening</span>
-              <span class="mono" style="color:var(--ink-3);margin-left:0.35rem;" id="stageClock">14:22</span>
-            </div>
-            <div class="scenario-tabs" role="tablist">
-              <button type="button" class="scenario-pill active" data-scenario="knee">Natural Speech</button>
-              <button type="button" class="scenario-pill" data-scenario="urdu">Bilingual Visit</button>
-              <button type="button" class="scenario-pill" data-scenario="correction">Self-Correction</button>
-            </div>
+    <!-- ATELIER HERO + TACTILE FIELD RECORDER -->
+    <section class="hero-atelier">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="index-kicker">
+            <span>01 / CLINICAL ACOUSTIC INSTRUMENT</span>
           </div>
 
-          <div class="preview-body">
+          <h1 class="hero-headline">
+            Listen to the patient. <em>Leave the chart to the instrument.</em>
+          </h1>
+
+          <p class="hero-lead">
+            Designed like a precision bedside instrument for Physical, Occupational, and Speech Therapy.
+            Captures natural conversation, drafts structured SOAP notes on stop, and times hands-on treatment units separately.
+          </p>
+
+          <div class="hero-cta-group">
+            <a href="/app" class="btn btn-primary">Open Clinic Studio &rarr;</a>
+            <a href="#billing" class="btn">Test Unit Faders</a>
+          </div>
+        </div>
+
+        <!-- SMOKED-CARBON ACOUSTIC CONSOLE -->
+        <div class="recorder-chassis" aria-label="Interactive Acoustic Console">
+          <div class="chassis-top">
+            <div class="chassis-rec-indicator">
+              <span class="rec-led"></span>
+              <span id="stageStatusText">Ambient Capture</span>
+            </div>
+            <div class="chassis-chrono" id="stageClock">14:22</div>
+          </div>
+
+          <div class="oscilloscope-window">
+            <canvas id="heroWaveformCanvas" width="500" height="64"></canvas>
+          </div>
+
+          <div class="rocker-bank" role="tablist">
+            <button type="button" class="scenario-pill active" data-scenario="knee">01 · Natural Speech</button>
+            <button type="button" class="scenario-pill" data-scenario="urdu">02 · Bilingual Visit</button>
+            <button type="button" class="scenario-pill" data-scenario="correction">03 · Self-Edit</button>
+          </div>
+
+          <div class="stage-transcript" id="stageTranscript"></div>
+          <div class="stage-result-card" id="stageResultCard"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SWISS SPEC LEDGER -->
+    <section class="spec-ledger">
+      <div class="wrap spec-grid">
+        <div class="spec-cell">
+          <span class="spec-idx">01 / SPEED</span>
+          <strong>&lt; 2s</strong>
+          <span>Spoken symptom to verified ICD-10 slip.</span>
+        </div>
+        <div class="spec-cell">
+          <span class="spec-idx">02 / CHARTING</span>
+          <strong>SOAP</strong>
+          <span>Subjective, Objective, Assessment &amp; Plan drafted on stop.</span>
+        </div>
+        <div class="spec-cell">
+          <span class="spec-idx">03 / TIMING</span>
+          <strong>Dual Clock</strong>
+          <span>Room talk stays separate from billable therapy time.</span>
+        </div>
+        <div class="spec-cell">
+          <span class="spec-idx">04 / ACCURACY</span>
+          <strong>Zero</strong>
+          <span>Overlapping timers or ungrounded diagnosis codes.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTRUMENT ARCHITECTURE -->
+    <section class="atelier-section" id="instrument">
+      <div class="wrap">
+        <div class="section-header">
+          <div>
+            <span class="pill pill-brand">02 / Workflow</span>
+            <h2>Crafted for hands-on clinicians, not typists.</h2>
+          </div>
+          <p>Three quiet instruments working in unison while your focus stays entirely on the patient.</p>
+        </div>
+
+        <div class="instrument-trio">
+          <article class="instrument-card">
             <div>
-              <canvas id="heroWaveformCanvas" width="460" height="44"></canvas>
-              <div class="stage-transcript" id="stageTranscript"></div>
+              <span class="pill">S · O · A · P</span>
+              <h3>Instant SOAP Folios</h3>
+              <p>Stopping the recording transitions straight into a structured, editable SOAP chart with pertinent negatives already separated.</p>
             </div>
-            <div class="stage-result-card" id="stageResultCard"></div>
-          </div>
+            <div class="tactile-strip">
+              <span>Subjective &rarr; Plan</span>
+              <strong style="color:var(--brand);">Ready on Stop</strong>
+            </div>
+          </article>
+
+          <article class="instrument-card">
+            <div>
+              <span class="pill">Chronometer</span>
+              <h3>Independent Activity Keys</h3>
+              <p>Tap Exercise, Manual, or Gait when hands-on care begins. Switching keys automatically closes the prior activity without overlap.</p>
+            </div>
+            <div class="tactile-strip">
+              <span>97110 &rarr; 97140</span>
+              <strong style="color:var(--brand);">Auto-Handoff</strong>
+            </div>
+          </article>
+
+          <article class="instrument-card">
+            <div>
+              <span class="pill">Bilingual</span>
+              <h3>Verbatim Evidence Slips</h3>
+              <p>Understands English and Roman-Urdu denials (&ldquo;Nahi, no numbness&rdquo;) so ruled-out symptoms never pollute the claim.</p>
+            </div>
+            <div class="tactile-strip">
+              <span style="text-decoration:line-through;color:var(--danger);">Numbness</span>
+              <strong style="color:var(--brass);">M25.561 Kept</strong>
+            </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- 3 CLEAN PRODUCT PILLARS -->
-    <section class="section-band" id="product">
+    <!-- STUDIO FADER BILLING COMPARATOR -->
+    <section class="atelier-section" id="billing" style="padding-top:0.5rem;">
       <div class="wrap">
-        <div class="section-head">
-          <h2>Built for calm, uninterrupted patient care.</h2>
-          <p>Everything you need to finish your chart before the patient walks out — nothing you don&rsquo;t.</p>
+        <div class="section-header">
+          <div>
+            <span class="pill pill-amber">03 / Chronometer</span>
+            <h2>Medicare vs. commercial unit allocation.</h2>
+          </div>
+          <p>Slide active treatment minutes to inspect how payer rules diverge on the exact same visit.</p>
         </div>
 
-        <div class="pillars-row">
-          <div class="pillar-col">
-            <span class="pillar-num">01</span>
-            <h3>Instant SOAP Notes</h3>
-            <p>End the visit and review a clean, editable Subjective, Objective, Assessment, and Plan note grounded strictly in what was discussed.</p>
-          </div>
-          <div class="pillar-col">
-            <span class="pillar-num">02</span>
-            <h3>Separate Activity Timers</h3>
-            <p>Keep room conversation separate from billable hands-on therapy time. Switching activities automatically closes the previous timer with zero overlap.</p>
-          </div>
-          <div class="pillar-col">
-            <span class="pillar-num">03</span>
-            <h3>Clear Diagnosis Evidence</h3>
-            <p>Every suggested ICD-10 code links straight to the spoken symptom, while denied symptoms are cleanly recorded as pertinent negatives.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- INTERACTIVE BILLING CALCULATOR -->
-    <section class="section-band" id="billing">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>Medicare &amp; commercial unit rules, automated.</h2>
-          <p>Compare unit allocation across payer policies in real time.</p>
-        </div>
-
-        <div class="calc-card">
-          <div class="calc-top">
-            <strong style="font-size:0.98rem;">Therapy Unit Calculator</strong>
+        <div class="fader-console">
+          <div class="console-bar">
+            <strong style="font-family:var(--font-display);font-size:1.05rem;">Treatment Duration Faders</strong>
             <div class="preset-strip">
               <button type="button" class="preset-chip active" data-m1="30" data-m2="6" data-m3="4">40m Split (3 vs 2)</button>
               <button type="button" class="preset-chip" data-m1="10" data-m2="10" data-m3="10">30m Tie (2 vs 3)</button>
@@ -123,7 +176,7 @@
             </div>
           </div>
 
-          <div class="calc-grid">
+          <div class="fader-grid">
             <div class="slider-stack">
               <div>
                 <div class="slider-item-head">
@@ -151,8 +204,8 @@
             <div class="payer-compare">
               <div class="payer-panel medicare">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span style="font-size:0.74rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;opacity:0.9;">Medicare 8-Min</span>
-                  <span class="mono" style="font-size:0.76rem;opacity:0.9;" id="cmsTotalMin">40m</span>
+                  <span class="mono" style="font-size:0.7rem;text-transform:uppercase;color:var(--ink-on-carbon-muted);">Medicare 8-Min</span>
+                  <span class="mono" style="font-size:0.74rem;color:#E3B363;" id="cmsTotalMin">40m</span>
                 </div>
                 <div class="payer-big-num" id="cmsUnitsBig">3 units</div>
                 <div class="payer-breakdown" id="cmsBreakdown"></div>
@@ -160,8 +213,8 @@
 
               <div class="payer-panel commercial">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span style="font-size:0.74rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-2);">Commercial</span>
-                  <span style="font-size:0.74rem;color:var(--ink-3);">Per procedure</span>
+                  <span class="mono" style="font-size:0.7rem;text-transform:uppercase;color:var(--ink-2);">Commercial</span>
+                  <span class="mono" style="font-size:0.72rem;color:var(--ink-3);">Isolated</span>
                 </div>
                 <div class="payer-big-num" id="amaUnitsBig">2 units</div>
                 <div class="payer-breakdown" id="amaBreakdown"></div>
@@ -172,46 +225,28 @@
       </div>
     </section>
 
-    <!-- PRIVACY -->
-    <section class="section-band" id="privacy">
+    <!-- PRIVACY & CLOSING -->
+    <section class="atelier-section" id="privacy" style="padding-top:0.5rem;">
       <div class="wrap">
-        <div class="pillars-row">
-          <div class="pillar-col">
-            <span class="pillar-num">PRIVACY</span>
-            <h3>Automatic de-identification</h3>
-            <p>Patient names and personal identifiers are protected automatically before documentation is generated.</p>
+        <div class="closing-carbon">
+          <div>
+            <span class="pill pill-brand" style="margin-bottom:0.85rem;">HIPAA-Ready Studio</span>
+            <h2>Step into the clinical studio.</h2>
+            <p>Confirm patient consent, record a live visit, switch therapy keys on the fly, and sign a complete SOAP chart and itemized bill.</p>
           </div>
-          <div class="pillar-col">
-            <span class="pillar-num">CONSENT</span>
-            <h3>Verified before recording</h3>
-            <p>Every visit confirms explicit patient consent and insurance plan rules before opening the encounter room.</p>
-          </div>
-          <div class="pillar-col">
-            <span class="pillar-num">CONTROL</span>
-            <h3>Clinician sign-off</h3>
-            <p>Nothing is billed without your review. Edit any SOAP section, adjust diagnoses, and sign cleanly in one click.</p>
-          </div>
+          <a href="/app" class="btn btn-primary" style="min-height:50px;padding:0 1.65rem;font-size:0.95rem;">Enter Studio &rarr;</a>
         </div>
-      </div>
-    </section>
-
-    <!-- CLOSING CTA -->
-    <section class="closing-band">
-      <div class="wrap">
-        <h2>Ready for quieter clinic days?</h2>
-        <p>Start a visit, speak naturally, and sign a complete SOAP note and itemized claim in seconds.</p>
-        <a href="/app" class="btn btn-primary" style="min-height:46px;padding:0 1.6rem;">Open Clinic Workspace &rarr;</a>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="atelier-footer">
     <div class="wrap footer-inner">
-      <span class="brand-mark"><span class="brand-square"></span>Anamnesis</span>
-      <a href="/app" style="color:var(--brand);font-weight:500;">Clinic Sign In &rarr;</a>
+      <span class="brand-lockup" style="font-size:0.95rem;"><span class="vermilion-diode"></span>Anamnesis</span>
+      <a href="/app" style="color:var(--brand);font-weight:600;">Clinic Sign In &rarr;</a>
     </div>
   </footer>
 
-  <script type="module" src="/web/src/landing/landing.js?v=5"></script>
+  <script type="module" src="/web/src/landing/landing.js?v=7"></script>
 </body>
 </html>

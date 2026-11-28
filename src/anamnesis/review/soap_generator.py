@@ -245,4 +245,3 @@ async def generate_clinical_soap_note(
             denied_findings=denied_findings,
             billing_lines=billing_lines,
         )
-

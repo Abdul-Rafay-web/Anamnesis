@@ -72,32 +72,45 @@ function startWaveformAnimation() {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    waveEnergy += (targetWaveEnergy - waveEnergy) * 0.06;
-    phase += 0.045;
-
-    const bars = 46;
-    const gap = w / bars;
+    // Precision oscilloscope center reticle
     const mid = h / 2;
+    ctx.strokeStyle = "rgba(245, 242, 236, 0.08)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, mid);
+    ctx.lineTo(w, mid);
+    ctx.stroke();
 
-    for (let i = 0; i < bars; i++) {
-      const norm = i / bars;
-      const envelope = Math.sin(norm * Math.PI);
-      const wave1 = Math.sin(phase + i * 0.34);
-      const wave2 = Math.cos(phase * 1.4 - i * 0.21);
-      const amp = Math.max(0.14, Math.abs(wave1 * 0.6 + wave2 * 0.4) * envelope * waveEnergy);
-      const barH = Math.max(6, amp * (h - 14));
-      const x = i * gap + gap * 0.25;
-      const barW = Math.max(3, gap * 0.48);
+    waveEnergy += (targetWaveEnergy - waveEnergy) * 0.06;
+    phase += 0.05;
 
-      ctx.fillStyle =
-        i > bars * 0.62 && i < bars * 0.8
-          ? "rgba(37, 99, 235, 0.92)"
-          : "rgba(37, 99, 235, 0.25)";
-
-      ctx.beginPath();
-      ctx.roundRect(x, mid - barH / 2, barW, barH, 99);
-      ctx.fill();
+    // Secondary warm-bone harmonic ribbon
+    ctx.strokeStyle = "rgba(245, 242, 236, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 4) {
+      const norm = x / w;
+      const env = Math.sin(norm * Math.PI);
+      const y = mid + Math.sin(phase * 0.8 + norm * 14) * (h * 0.26) * env * waveEnergy;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
     }
+    ctx.stroke();
+
+    // Primary International Vermilion voice trace
+    ctx.strokeStyle = "#E04F26";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 3) {
+      const norm = x / w;
+      const env = Math.pow(Math.sin(norm * Math.PI), 1.3);
+      const sig = Math.sin(phase * 1.35 + norm * 22) * 0.65 + Math.cos(phase * 2.1 - norm * 11) * 0.35;
+      const y = mid + sig * (h * 0.38) * env * waveEnergy;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);

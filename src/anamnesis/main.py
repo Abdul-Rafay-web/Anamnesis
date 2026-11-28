@@ -163,15 +163,20 @@ def create_app(
     if web_root.exists():
         app.mount("/web", StaticFiles(directory=str(web_root)), name="web")
 
+        no_cache = {"Cache-Control": "no-store, must-revalidate"}
+
         @app.get("/", include_in_schema=False)
         async def landing_showcase_ui() -> FileResponse:
-            return FileResponse(web_root / "landing.html")
+            return FileResponse(web_root / "landing.html", headers=no_cache)
 
         @app.get("/app", include_in_schema=False)
         @app.get("/workspace", include_in_schema=False)
         async def clinician_workspace_ui() -> FileResponse:
             target = web_root / "app.html"
-            return FileResponse(target if target.exists() else web_root / "index.html")
+            return FileResponse(
+                target if target.exists() else web_root / "index.html",
+                headers=no_cache,
+            )
 
     return app
 

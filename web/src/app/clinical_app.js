@@ -123,22 +123,32 @@ function startAuthWaveform() {
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    phase += 0.032;
-    const bars = 42;
-    const gap = w / bars;
+    phase += 0.045;
     const mid = h / 2;
-    for (let i = 0; i < bars; i++) {
-      const env = Math.sin((i / bars) * Math.PI);
-      const amp = Math.max(
-        0.14,
-        Math.abs(Math.sin(phase + i * 0.3) * 0.65 + Math.cos(phase * 1.3 - i * 0.2) * 0.35) * env,
-      );
-      const bh = Math.max(6, amp * (h - 14));
-      ctx.fillStyle = i > 26 && i < 33 ? "rgba(15, 106, 107, 0.88)" : "rgba(15, 106, 107, 0.32)";
-      ctx.beginPath();
-      ctx.roundRect(i * gap + 2, mid - bh / 2, Math.max(3, gap * 0.45), bh, 99);
-      ctx.fill();
+
+    ctx.strokeStyle = "rgba(245, 242, 236, 0.28)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 4) {
+      const norm = x / w;
+      const env = Math.sin(norm * Math.PI);
+      const y = mid + Math.sin(phase * 0.9 + norm * 12) * (h * 0.24) * env;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
     }
+    ctx.stroke();
+
+    ctx.strokeStyle = "#E04F26";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 3) {
+      const norm = x / w;
+      const env = Math.pow(Math.sin(norm * Math.PI), 1.25);
+      const y = mid + (Math.sin(phase * 1.4 + norm * 20) * 0.65 + Math.cos(phase * 2.0 - norm * 9) * 0.35) * (h * 0.36) * env;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -164,7 +174,7 @@ function startLiveMicWaveformLoop() {
       for (let i = 0; i < bars; i++) {
         const raw = freqBuf[(i * 2) % freqBuf.length] / 255.0;
         const bh = Math.max(3, raw * (h - 4));
-        ctx.fillStyle = raw > 0.55 ? "#DC2626" : "#2563EB";
+        ctx.fillStyle = raw > 0.45 ? "#E04F26" : "#E3B363";
         ctx.beginPath();
         ctx.roundRect(i * gap + 1.5, mid - bh / 2, Math.max(2.5, gap * 0.5), bh, 99);
         ctx.fill();
@@ -172,7 +182,7 @@ function startLiveMicWaveformLoop() {
       requestAnimationFrame(draw);
     } else {
       for (let i = 0; i < bars; i++) {
-        ctx.fillStyle = "rgba(161, 161, 170, 0.45)";
+        ctx.fillStyle = "rgba(245, 242, 236, 0.22)";
         ctx.beginPath();
         ctx.roundRect(i * gap + 1.5, mid - 1.5, Math.max(2.5, gap * 0.5), 3, 99);
         ctx.fill();
