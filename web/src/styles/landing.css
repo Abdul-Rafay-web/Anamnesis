@@ -1,45 +1,46 @@
-/* UI 1 — Serene Editorial Healthcare Landing Page */
+/* UI 1 — Apple / Stripe Ultra-Minimal Landing Page (White, Zinc & Royal Blue) */
 
-.floating-nav-wrap {
+.nav-shell {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
+  background: color-mix(in srgb, var(--bg-card) 86%, transparent);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line-soft);
 }
 
-.floating-nav {
-  max-width: 1160px;
+.nav-inner {
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 0.85rem 1.5rem;
+  height: 62px;
+  padding: 0 1.5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
 }
 
-.brand-lockup {
-  display: flex;
+.brand-mark {
+  display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
 }
 
-.brand-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--emerald);
+.brand-square {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--brand);
 }
 
 .nav-links {
   display: flex;
   align-items: center;
   gap: 2rem;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 500;
   color: var(--ink-2);
 }
@@ -48,390 +49,275 @@
   color: var(--ink-1);
 }
 
-.nav-right {
+.nav-actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
 .wrap {
-  max-width: 1160px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 0 1.5rem;
 }
 
-/* HERO */
-.hero {
-  padding: 5.5rem 0 5rem;
+/* CENTERED EDITORIAL HERO */
+.hero-section {
+  padding: 6rem 0 4.5rem;
+  text-align: center;
 }
 
-.hero-layout {
-  display: grid;
-  grid-template-columns: 1fr 1.04fr;
-  gap: 3.5rem;
-  align-items: center;
-}
-
-.hero-kicker {
+.hero-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.32rem 0.78rem;
+  padding: 0.28rem 0.78rem;
   border-radius: var(--r-pill);
-  background: var(--emerald-wash);
-  color: var(--emerald);
-  font-size: 0.78rem;
-  font-weight: 600;
-  margin-bottom: 1.35rem;
-}
-
-.pulse-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--emerald);
-  animation: pulseRing 2.2s infinite;
-}
-
-@keyframes pulseRing {
-  0% { box-shadow: 0 0 0 0 rgba(15, 106, 107, 0.45); }
-  70% { box-shadow: 0 0 0 7px rgba(15, 106, 107, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(15, 106, 107, 0); }
-}
-
-.hero-headline {
-  font-size: clamp(2.5rem, 4.4vw, 3.65rem);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.035em;
-  margin-bottom: 1.25rem;
-}
-
-.hero-headline em {
-  font-style: normal;
-  color: var(--emerald);
-}
-
-.hero-sub {
-  font-size: 1.05rem;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-card);
   color: var(--ink-2);
-  max-width: 48ch;
-  margin: 0 0 2rem;
-  line-height: 1.65;
+  font-size: 0.78rem;
+  font-weight: 500;
+  margin-bottom: 1.75rem;
 }
 
-.hero-buttons {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+.hero-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
 }
 
-.hero-buttons .btn {
-  min-height: 46px;
-  padding: 0 1.35rem;
-  font-size: 0.92rem;
+.hero-title {
+  font-size: clamp(2.6rem, 5.2vw, 4.1rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+  max-width: 18ch;
+  margin: 0 auto 1.35rem;
 }
 
-.hero-trust {
-  margin-top: 2rem;
-  display: flex;
-  align-items: center;
-  gap: 1.15rem;
-  flex-wrap: wrap;
-  font-size: 0.8rem;
+.hero-title span {
   color: var(--ink-3);
 }
 
-/* CRISP WHITE ENCOUNTER PREVIEW CARD (NO HEAVY BLACK SLAB) */
-.encounter-stage {
-  background: var(--bg-card);
-  color: var(--ink-1);
-  border-radius: 20px;
-  padding: 1.45rem;
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--line-soft);
+.hero-subtitle {
+  font-size: 1.08rem;
+  color: var(--ink-2);
+  max-width: 54ch;
+  margin: 0 auto 2.25rem;
+  line-height: 1.65;
 }
 
-.stage-header {
+.hero-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 4rem;
+}
+
+.hero-cta-row .btn {
+  min-height: 46px;
+  padding: 0 1.4rem;
+  font-size: 0.92rem;
+}
+
+/* SCULPTURAL PRODUCT PREVIEW FRAME */
+.preview-window {
+  text-align: left;
+  background: var(--bg-card);
+  border: 1px solid var(--line-soft);
+  border-radius: 18px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.preview-bar {
+  padding: 0.75rem 1.2rem;
+  border-bottom: 1px solid var(--line-soft);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1rem;
-}
-
-.stage-live-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--emerald);
-  background: var(--emerald-wash);
-  padding: 0.3rem 0.72rem;
-  border-radius: var(--r-pill);
-}
-
-.stage-timer {
-  font-family: var(--font-mono);
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--ink-2);
-}
-
-.waveform-shell {
+  gap: 1rem;
+  flex-wrap: wrap;
   background: var(--bg-canvas);
-  border-radius: 12px;
-  padding: 0.65rem 0.9rem;
-  margin-bottom: 0.95rem;
-  border: 1px solid var(--line-soft);
+}
+
+.scenario-tabs {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  padding: 0.2rem;
+  border-radius: 9px;
+  gap: 0.2rem;
+}
+
+.scenario-pill {
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  padding: 0.35rem 0.78rem;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.scenario-pill.active {
+  background: var(--bg-card);
+  color: var(--ink-1);
+  box-shadow: var(--shadow-xs);
+}
+
+.preview-body {
+  padding: 1.65rem;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 1.75rem;
+  align-items: center;
 }
 
 #heroWaveformCanvas {
   width: 100%;
-  height: 58px;
+  height: 44px;
   display: block;
-}
-
-.scenario-pills {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
   margin-bottom: 1rem;
 }
 
-.scenario-pill {
-  border: 1px solid var(--line-soft);
-  background: var(--bg-card);
-  color: var(--ink-2);
-  padding: 0.36rem 0.78rem;
-  border-radius: var(--r-pill);
-  font-size: 0.78rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 140ms ease;
-}
-
-.scenario-pill:hover {
-  border-color: var(--line-med);
-  color: var(--ink-1);
-}
-
-.scenario-pill.active {
-  background: var(--ink-1);
-  color: var(--bg-card);
-  border-color: var(--ink-1);
-}
-
 .stage-transcript {
-  background: var(--bg-canvas);
-  border-radius: 12px;
-  padding: 0.95rem 1.1rem;
-  margin-bottom: 0.9rem;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  min-height: 96px;
+  gap: 0.75rem;
 }
 
 .stage-utt {
-  font-size: 0.9rem;
-  line-height: 1.5;
+  font-size: 0.94rem;
+  line-height: 1.55;
   color: var(--ink-1);
 }
 
 .stage-utt-role {
+  display: block;
   font-size: 0.7rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--ink-3);
-  display: block;
-  margin-bottom: 0.1rem;
+  margin-bottom: 0.12rem;
 }
 
 .hl-deny {
-  color: var(--crimson);
+  color: var(--danger);
   text-decoration: line-through;
 }
 
 .hl-accept {
-  color: var(--emerald);
+  color: var(--brand);
   font-weight: 600;
 }
 
 .stage-result-card {
-  background: var(--emerald-wash);
-  border: 1px solid rgba(15, 106, 107, 0.14);
+  background: var(--bg-canvas);
+  border: 1px solid var(--line-soft);
   border-radius: 14px;
-  padding: 0.95rem 1.1rem;
+  padding: 1.25rem;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.9rem;
+  flex-direction: column;
+  gap: 0.65rem;
 }
 
 .stage-result-code {
   font-family: var(--font-mono);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
-  color: var(--emerald);
-  margin-right: 0.45rem;
+  color: var(--brand);
+  margin-right: 0.4rem;
 }
 
 .stage-result-sub {
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--ink-2);
-  margin-top: 0.2rem;
+  line-height: 1.5;
 }
 
 .stage-status-chip {
-  padding: 0.28rem 0.68rem;
+  align-self: flex-start;
+  padding: 0.24rem 0.65rem;
   border-radius: var(--r-pill);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  white-space: nowrap;
-  background: var(--bg-card);
-  color: var(--emerald);
+  background: var(--brand-wash);
+  color: var(--brand);
 }
 
-.stage-status-chip.amber {
-  color: var(--ochre);
-}
-
-/* METRICS STRIP */
-.editorial-metrics {
-  padding: 3.25rem 0;
-  border-top: 1px solid var(--line-soft);
-  border-bottom: 1px solid var(--line-soft);
-  background: var(--bg-card);
-}
-
-.metrics-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2rem;
-}
-
-.metric-item strong {
-  display: block;
-  font-size: clamp(1.9rem, 2.8vw, 2.4rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  color: var(--ink-1);
-  margin-bottom: 0.35rem;
-}
-
-.metric-item span {
-  font-size: 0.86rem;
-  color: var(--ink-2);
-  display: block;
-  max-width: 24ch;
-}
-
-/* SECTIONS & CLEAN 2x2 CAPABILITY GRID */
-.section-space {
+/* CLEAN 3-PILLAR EDITORIAL BAND (NO HEAVY BOXES) */
+.section-band {
   padding: 5.5rem 0;
+  border-top: 1px solid var(--line-soft);
 }
 
-.section-intro {
-  max-width: 56ch;
-  margin-bottom: 2.75rem;
+.section-head {
+  max-width: 54ch;
+  margin-bottom: 3rem;
 }
 
-.section-intro h2 {
-  font-size: clamp(1.85rem, 3vw, 2.55rem);
-  margin: 0.7rem 0 0.85rem;
+.section-head h2 {
+  font-size: clamp(1.8rem, 3vw, 2.45rem);
+  letter-spacing: -0.035em;
+  margin-bottom: 0.75rem;
 }
 
-.section-intro p {
-  font-size: 1rem;
-  color: var(--ink-2);
+.section-head p {
   margin: 0;
-}
-
-.bento-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.25rem;
-}
-
-.bento-tile {
-  background: var(--bg-card);
-  border: 1px solid var(--line-soft);
-  border-radius: 18px;
-  padding: 2rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 1.35rem;
-  box-shadow: var(--shadow-sm);
-}
-
-.bento-tile.obsidian {
-  background: var(--bg-card);
-  color: var(--ink-1);
-}
-
-.bento-tile.obsidian p {
+  font-size: 0.98rem;
   color: var(--ink-2);
 }
 
-.bento-tile.sage,
-.bento-tile.stone,
-.bento-tile.alabaster {
-  background: var(--bg-card);
+.pillars-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.5rem;
 }
 
-.bento-tile h3 {
-  font-size: 1.3rem;
+.pillar-col {
+  padding-top: 1.25rem;
+  border-top: 1.5px solid var(--line-soft);
+}
+
+.pillar-num {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--brand);
+  font-weight: 600;
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.pillar-col h3 {
+  font-size: 1.15rem;
   margin-bottom: 0.55rem;
 }
 
-.bento-tile p {
+.pillar-col p {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   color: var(--ink-2);
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
-.bento-visual-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex-wrap: wrap;
-}
-
-.flow-chip {
-  padding: 0.35rem 0.78rem;
-  border-radius: var(--r-pill);
-  font-size: 0.76rem;
-  font-weight: 500;
-  background: var(--bg-subtle) !important;
-  color: var(--ink-1) !important;
-}
-
-.flow-chip.struck {
-  text-decoration: line-through;
-  color: var(--crimson) !important;
-  background: var(--crimson-wash) !important;
-}
-
-.flow-chip.emerald {
-  background: var(--emerald-wash) !important;
-  color: var(--emerald) !important;
-}
-
-/* BILLING CALCULATOR */
-.billing-studio {
+/* INTERACTIVE BILLING CALCULATOR */
+.calc-card {
   background: var(--bg-card);
-  border-radius: 20px;
+  border: 1px solid var(--line-soft);
+  border-radius: 18px;
   padding: 2.25rem;
   box-shadow: var(--shadow-sm);
-  border: 1px solid var(--line-soft);
 }
 
-.studio-top {
+.calc-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -443,8 +329,8 @@
 .preset-strip {
   display: inline-flex;
   background: var(--bg-subtle);
-  padding: 0.25rem;
-  border-radius: var(--r-pill);
+  padding: 0.2rem;
+  border-radius: 9px;
   gap: 0.2rem;
   flex-wrap: wrap;
 }
@@ -452,9 +338,9 @@
 .preset-chip {
   border: 0;
   background: transparent;
-  padding: 0.45rem 0.9rem;
-  border-radius: var(--r-pill);
-  font-size: 0.8rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 7px;
+  font-size: 0.78rem;
   font-weight: 500;
   color: var(--ink-2);
   cursor: pointer;
@@ -463,10 +349,10 @@
 .preset-chip.active {
   background: var(--bg-card);
   color: var(--ink-1);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 
-.studio-grid {
+.calc-grid {
   display: grid;
   grid-template-columns: 1fr 1.15fr;
   gap: 2.25rem;
@@ -476,25 +362,25 @@
 .slider-stack {
   display: flex;
   flex-direction: column;
-  gap: 1.3rem;
+  gap: 1.35rem;
 }
 
 .slider-item-head {
   display: flex;
   justify-content: space-between;
   margin-bottom: 0.45rem;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 .slider-item-head strong {
   font-family: var(--font-mono);
-  color: var(--emerald);
+  color: var(--brand);
 }
 
 .modern-range {
   width: 100%;
   appearance: none;
-  height: 5px;
+  height: 4px;
   border-radius: var(--r-pill);
   background: var(--line-soft);
   outline: none;
@@ -502,13 +388,13 @@
 
 .modern-range::-webkit-slider-thumb {
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: var(--emerald);
+  background: var(--brand);
   cursor: pointer;
-  border: 3px solid var(--bg-card);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.35);
 }
 
 .payer-compare {
@@ -518,15 +404,15 @@
 }
 
 .payer-panel {
-  border-radius: 16px;
-  padding: 1.45rem;
+  border-radius: 14px;
+  padding: 1.4rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.9rem;
 }
 
 .payer-panel.medicare {
-  background: var(--emerald);
+  background: var(--brand);
   color: #FFFFFF;
 }
 
@@ -537,7 +423,7 @@
 }
 
 .payer-big-num {
-  font-size: 2.6rem;
+  font-size: 2.4rem;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.04em;
@@ -547,99 +433,61 @@
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
 }
 
 .payer-line {
   display: flex;
   justify-content: space-between;
   padding-top: 0.45rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .payer-panel.commercial .payer-line {
   border-top-color: var(--line-soft);
 }
 
-/* PRIVACY & CLOSING */
-.security-strip {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.25rem;
-}
-
-.sec-feature {
-  background: var(--bg-card);
-  border: 1px solid var(--line-soft);
-  border-radius: 16px;
-  padding: 1.65rem;
-}
-
-.sec-feature h3 {
-  font-size: 1.1rem;
-  margin: 0.85rem 0 0.45rem;
-}
-
-.sec-feature p {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--ink-2);
-}
-
-.closing-obsidian {
-  margin: 2.5rem 0 3.5rem;
-  background: var(--bg-card);
-  color: var(--ink-1);
-  border: 1px solid var(--line-soft);
-  border-radius: 22px;
-  padding: 3rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  flex-wrap: wrap;
-  box-shadow: var(--shadow-md);
-}
-
-.closing-obsidian h2 {
-  font-size: clamp(1.7rem, 2.6vw, 2.2rem);
-  margin-bottom: 0.55rem;
-}
-
-.closing-obsidian p {
-  margin: 0;
-  color: var(--ink-2);
-  max-width: 50ch;
-}
-
-.landing-footer {
-  padding: 2rem 0 3rem;
+/* CLOSING CTA & FOOTER */
+.closing-band {
+  padding: 4.5rem 0;
   border-top: 1px solid var(--line-soft);
-  color: var(--ink-3);
-  font-size: 0.84rem;
+  text-align: center;
 }
 
-.footer-row {
+.closing-band h2 {
+  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  margin-bottom: 0.75rem;
+}
+
+.closing-band p {
+  margin: 0 auto 1.75rem;
+  color: var(--ink-2);
+  max-width: 48ch;
+}
+
+.site-footer {
+  padding: 2rem 0 2.5rem;
+  border-top: 1px solid var(--line-soft);
+  font-size: 0.82rem;
+  color: var(--ink-3);
+}
+
+.footer-inner {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 1rem;
 }
 
-@media (max-width: 980px) {
-  .hero-layout,
-  .metrics-row,
-  .bento-grid,
-  .studio-grid,
-  .payer-compare,
-  .security-strip {
+@media (max-width: 860px) {
+  .preview-body,
+  .pillars-row,
+  .calc-grid,
+  .payer-compare {
     grid-template-columns: 1fr;
   }
   .nav-links {
     display: none;
-  }
-  .closing-obsidian {
-    padding: 2rem;
   }
 }

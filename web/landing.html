@@ -3,210 +3,119 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Anamnesis — Ambient Clinical Documentation &amp; Therapy Billing</title>
-  <link rel="stylesheet" href="/web/src/styles/tokens.css" />
-  <link rel="stylesheet" href="/web/src/styles/landing.css" />
+  <title>Anamnesis — Clinical Documentation &amp; Therapy Billing</title>
+  <link rel="stylesheet" href="/web/src/styles/tokens.css?v=5" />
+  <link rel="stylesheet" href="/web/src/styles/landing.css?v=5" />
 </head>
 <body>
-  <div class="floating-nav-wrap">
-    <header class="floating-nav">
-      <a href="/" class="brand-lockup">
-        <span class="brand-dot"></span>
+  <header class="nav-shell">
+    <div class="nav-inner">
+      <a href="/" class="brand-mark">
+        <span class="brand-square"></span>
         <span>Anamnesis</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary">
-        <a href="#product">How it works</a>
-        <a href="#billing">Billing rules</a>
-        <a href="#security">Privacy</a>
+        <a href="#product">Product</a>
+        <a href="#billing">Billing</a>
+        <a href="#privacy">Privacy</a>
       </nav>
 
-      <div class="nav-right">
+      <div class="nav-actions">
         <button type="button" class="btn btn-ghost" id="themeToggleBtn">Dark</button>
         <a href="/app" class="btn btn-dark">Sign In &rarr;</a>
       </div>
-    </header>
-  </div>
+    </div>
+  </header>
 
   <main>
-    <!-- HERO -->
-    <section class="hero">
-      <div class="wrap hero-layout">
-        <div>
-          <div class="hero-kicker">
-            <span class="pulse-dot"></span>
-            <span>Ambient Clinical Scribe for Physical, Occupational &amp; Speech Therapy</span>
-          </div>
-
-          <h1 class="hero-headline">
-            Listen to the patient. <em>We handle the chart, the codes, and the clock.</em>
-          </h1>
-
-          <p class="hero-sub">
-            Anamnesis listens quietly in the treatment room, drafts complete SOAP notes the moment a visit ends,
-            separates confirmed diagnoses from ruled-out symptoms, and calculates exact Medicare and commercial therapy units.
-          </p>
-
-          <div class="hero-buttons">
-            <a href="/app" class="btn btn-primary">Open Clinic Workspace &rarr;</a>
-            <a href="#billing" class="btn">Try Billing Calculator</a>
-          </div>
-
-          <div class="hero-trust">
-            <span>HIPAA-Ready Privacy</span>
-            <span>&bull;</span>
-            <span>Automated SOAP Notes</span>
-            <span>&bull;</span>
-            <span>Medicare 8-Min &amp; Commercial Rules</span>
-          </div>
-        </div>
-
-        <!-- LIVE ANIMATED ENCOUNTER PREVIEW -->
-        <div class="encounter-stage" aria-label="Live Encounter Preview">
-          <div class="stage-header">
-            <div class="stage-live-badge">
-              <span class="pulse-dot"></span>
-              <span id="stageStatusText">Ambient Listening Active</span>
-            </div>
-            <div class="stage-timer" id="stageClock">38:04</div>
-          </div>
-
-          <div class="waveform-shell">
-            <canvas id="heroWaveformCanvas" width="520" height="68"></canvas>
-          </div>
-
-          <div class="scenario-pills" role="tablist">
-            <button type="button" class="scenario-pill active" data-scenario="knee">Natural speech</button>
-            <button type="button" class="scenario-pill" data-scenario="urdu">Bilingual visit</button>
-            <button type="button" class="scenario-pill" data-scenario="correction">Mid-sentence edit</button>
-          </div>
-
-          <div class="stage-transcript" id="stageTranscript"></div>
-          <div class="stage-result-card" id="stageResultCard"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CLINICAL IMPACT METRICS -->
-    <section class="editorial-metrics">
-      <div class="wrap metrics-row">
-        <div class="metric-item">
-          <strong>&lt; 2 sec</strong>
-          <span>From spoken symptom to verified ICD-10 diagnosis suggestion at the bedside.</span>
-        </div>
-        <div class="metric-item">
-          <strong>100%</strong>
-          <span>Every diagnosis and SOAP statement grounded directly in what was actually said.</span>
-        </div>
-        <div class="metric-item">
-          <strong>Zero</strong>
-          <span>Overlapping therapy timers or double-billed minutes across treatment activities.</span>
-        </div>
-        <div class="metric-item">
-          <strong>1 Tap</strong>
-          <span>To review SOAP notes, confirm the itemized bill, and sign the visit chart.</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- PRODUCT CAPABILITIES -->
-    <section class="section-space" id="product">
+    <!-- CENTERED EDITORIAL HERO -->
+    <section class="hero-section">
       <div class="wrap">
-        <div class="section-intro">
-          <span class="pill pill-emerald">Built for Outpatient Rehab</span>
-          <h2>Understands real clinical conversation, not robotic checklists.</h2>
-          <p>
-            Patients describe symptoms in everyday language, mix English and Urdu, and correct themselves mid-sentence.
-            Anamnesis captures the full clinical picture cleanly without pulling your eyes to a keyboard.
-          </p>
+        <div class="hero-eyebrow">
+          <span class="hero-dot"></span>
+          <span>For Physical, Occupational &amp; Speech Therapy Clinics</span>
         </div>
 
-        <div class="bento-grid">
-          <article class="bento-tile obsidian">
-            <div>
-              <span class="pill pill-emerald" style="margin-bottom:0.85rem;">Instant SOAP Notes</span>
-              <h3>Complete, payer-ready charts the moment you finish.</h3>
-              <p>
-                Stop spending evenings typing documentation. Subjective history, pertinent negatives, skilled
-                interventions, clinical assessment, and next-visit plan are drafted automatically and ready for 1-click sign-off.
-              </p>
-            </div>
-            <div class="bento-visual-bar">
-              <span class="flow-chip" style="background:#1A2722;color:#E7F2EE;">Subjective</span>
-              <span class="flow-chip" style="background:#1A2722;color:#E7F2EE;">Objective</span>
-              <span class="flow-chip" style="background:#1A2722;color:#E7C389;">Assessment</span>
-              <span class="flow-chip emerald">Plan Ready</span>
-            </div>
-          </article>
+        <h1 class="hero-title">
+          Listen to the patient. <span>The chart writes itself.</span>
+        </h1>
 
-          <article class="bento-tile sage">
-            <div>
-              <span class="pill pill-emerald" style="background:#FFFFFF;margin-bottom:1rem;">Bilingual Understanding</span>
-              <h3>Knows what the patient confirmed &mdash; and what they denied.</h3>
-              <p>
-                Whether a patient answers in English or Roman-Urdu (&ldquo;Nahi, no numbness, bas right knee pain&rdquo;),
-                ruled-out symptoms stay cleanly documented as pertinent negatives instead of false diagnoses.
-              </p>
-            </div>
-            <div class="bento-visual-bar">
-              <span class="flow-chip struck">Numbness (Ruled Out)</span>
-              <span class="flow-chip emerald">M25.561 &bull; Right Knee Pain</span>
-            </div>
-          </article>
+        <p class="hero-subtitle">
+          Ambient clinical listening that drafts complete SOAP notes, distinguishes confirmed diagnoses
+          from ruled-out symptoms, and calculates exact Medicare and commercial therapy units.
+        </p>
 
-          <article class="bento-tile alabaster">
-            <div>
-              <span class="pill pill-terracotta" style="margin-bottom:1rem;">Separate Treatment Timers</span>
-              <h3>Conversation time stays separate from billable therapy time.</h3>
-              <p>
-                Track hands-on therapeutic exercise, manual therapy, and gait training independently from intake
-                conversation. Switching activities automatically stops the previous timer with zero overlap.
-              </p>
-            </div>
-            <div class="bento-visual-bar">
-              <span class="flow-chip">97110 Exercise &bull; 10m</span>
-              <span style="color:var(--terracotta);font-weight:700;">&rarr;</span>
-              <span class="flow-chip emerald">97140 Manual &bull; 8m</span>
-            </div>
-          </article>
+        <div class="hero-cta-row">
+          <a href="/app" class="btn btn-primary">Open Workspace &rarr;</a>
+          <a href="#billing" class="btn">Try Billing Calculator</a>
+        </div>
 
-          <article class="bento-tile stone">
+        <!-- SINGLE SCULPTURAL LIVE PREVIEW -->
+        <div class="preview-window" aria-label="Encounter Preview">
+          <div class="preview-bar">
+            <div style="display:flex;align-items:center;gap:0.55rem;font-size:0.8rem;font-weight:500;">
+              <span class="hero-dot"></span>
+              <span id="stageStatusText">Listening</span>
+              <span class="mono" style="color:var(--ink-3);margin-left:0.35rem;" id="stageClock">14:22</span>
+            </div>
+            <div class="scenario-tabs" role="tablist">
+              <button type="button" class="scenario-pill active" data-scenario="knee">Natural Speech</button>
+              <button type="button" class="scenario-pill" data-scenario="urdu">Bilingual Visit</button>
+              <button type="button" class="scenario-pill" data-scenario="correction">Self-Correction</button>
+            </div>
+          </div>
+
+          <div class="preview-body">
             <div>
-              <span class="pill pill-ochre" style="margin-bottom:1rem;">Evidence-Linked Coding</span>
-              <h3>Every code tied directly to the patient&rsquo;s own words.</h3>
-              <p>
-                No fabricated diagnoses or mystery codes. Every suggested ICD-10 diagnosis displays the exact spoken
-                quote so you can verify and approve in a single glance.
-              </p>
+              <canvas id="heroWaveformCanvas" width="460" height="44"></canvas>
+              <div class="stage-transcript" id="stageTranscript"></div>
             </div>
-            <div class="bento-visual-bar">
-              <span class="flow-chip">Exact Spoken Quote</span>
-              <span class="flow-chip">Clinician Approved</span>
-              <span class="flow-chip emerald">Audit-Ready</span>
-            </div>
-          </article>
+            <div class="stage-result-card" id="stageResultCard"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 CLEAN PRODUCT PILLARS -->
+    <section class="section-band" id="product">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Built for calm, uninterrupted patient care.</h2>
+          <p>Everything you need to finish your chart before the patient walks out — nothing you don&rsquo;t.</p>
+        </div>
+
+        <div class="pillars-row">
+          <div class="pillar-col">
+            <span class="pillar-num">01</span>
+            <h3>Instant SOAP Notes</h3>
+            <p>End the visit and review a clean, editable Subjective, Objective, Assessment, and Plan note grounded strictly in what was discussed.</p>
+          </div>
+          <div class="pillar-col">
+            <span class="pillar-num">02</span>
+            <h3>Separate Activity Timers</h3>
+            <p>Keep room conversation separate from billable hands-on therapy time. Switching activities automatically closes the previous timer with zero overlap.</p>
+          </div>
+          <div class="pillar-col">
+            <span class="pillar-num">03</span>
+            <h3>Clear Diagnosis Evidence</h3>
+            <p>Every suggested ICD-10 code links straight to the spoken symptom, while denied symptoms are cleanly recorded as pertinent negatives.</p>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- INTERACTIVE BILLING CALCULATOR -->
-    <section class="section-space" id="billing" style="padding-top:1rem;">
+    <section class="section-band" id="billing">
       <div class="wrap">
-        <div class="section-intro">
-          <span class="pill pill-terracotta">Transparent Therapy Billing</span>
-          <h2>Medicare vs. commercial unit rules, calculated automatically.</h2>
-          <p>
-            Breaks and pauses are subtracted automatically, and every earned 15-minute unit is allocated accurately
-            under each patient&rsquo;s insurance policy &mdash; with zero guesswork or compliance risk.
-          </p>
+        <div class="section-head">
+          <h2>Medicare &amp; commercial unit rules, automated.</h2>
+          <p>Compare unit allocation across payer policies in real time.</p>
         </div>
 
-        <div class="billing-studio">
-          <div class="studio-top">
-            <div>
-              <h3 style="font-size:1.25rem;margin-bottom:0.2rem;">Interactive Payer Unit Calculator</h3>
-              <span style="font-size:0.86rem;color:var(--ink-2);">Adjust active treatment minutes to compare Medicare and commercial rules.</span>
-            </div>
+        <div class="calc-card">
+          <div class="calc-top">
+            <strong style="font-size:0.98rem;">Therapy Unit Calculator</strong>
             <div class="preset-strip">
               <button type="button" class="preset-chip active" data-m1="30" data-m2="6" data-m3="4">40m Split (3 vs 2)</button>
               <button type="button" class="preset-chip" data-m1="10" data-m2="10" data-m3="10">30m Tie (2 vs 3)</button>
@@ -214,7 +123,7 @@
             </div>
           </div>
 
-          <div class="studio-grid">
+          <div class="calc-grid">
             <div class="slider-stack">
               <div>
                 <div class="slider-item-head">
@@ -242,8 +151,8 @@
             <div class="payer-compare">
               <div class="payer-panel medicare">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span style="font-size:0.78rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;opacity:0.85;">Medicare 8-Minute Rule</span>
-                  <span class="mono" style="font-size:0.78rem;opacity:0.9;" id="cmsTotalMin">40m total</span>
+                  <span style="font-size:0.74rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;opacity:0.9;">Medicare 8-Min</span>
+                  <span class="mono" style="font-size:0.76rem;opacity:0.9;" id="cmsTotalMin">40m</span>
                 </div>
                 <div class="payer-big-num" id="cmsUnitsBig">3 units</div>
                 <div class="payer-breakdown" id="cmsBreakdown"></div>
@@ -251,8 +160,8 @@
 
               <div class="payer-panel commercial">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span style="font-size:0.78rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-2);">Commercial Insurance</span>
-                  <span class="mono" style="font-size:0.78rem;color:var(--ink-3);">Per-procedure rule</span>
+                  <span style="font-size:0.74rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-2);">Commercial</span>
+                  <span style="font-size:0.74rem;color:var(--ink-3);">Per procedure</span>
                 </div>
                 <div class="payer-big-num" id="amaUnitsBig">2 units</div>
                 <div class="payer-breakdown" id="amaBreakdown"></div>
@@ -263,61 +172,46 @@
       </div>
     </section>
 
-    <!-- PRIVACY & CLINICAL TRUST -->
-    <section class="section-space" id="security" style="padding-top:1rem;">
+    <!-- PRIVACY -->
+    <section class="section-band" id="privacy">
       <div class="wrap">
-        <div class="section-intro">
-          <span class="pill">Patient Privacy First</span>
-          <h2>Designed around HIPAA compliance and clinician control.</h2>
-        </div>
-
-        <div class="security-strip">
-          <div class="sec-feature">
-            <span class="pill pill-emerald">Private by Design</span>
-            <h3>Automatic patient de-identification</h3>
-            <p>Patient names, phone numbers, and personal identifiers are automatically protected before clinical documentation is drafted.</p>
+        <div class="pillars-row">
+          <div class="pillar-col">
+            <span class="pillar-num">PRIVACY</span>
+            <h3>Automatic de-identification</h3>
+            <p>Patient names and personal identifiers are protected automatically before documentation is generated.</p>
           </div>
-          <div class="sec-feature">
-            <span class="pill pill-terracotta">Explicit Consent</span>
-            <h3>Verified before recording begins</h3>
-            <p>Every encounter confirms patient recording consent and insurance rules up front so clinics stay fully compliant.</p>
+          <div class="pillar-col">
+            <span class="pillar-num">CONSENT</span>
+            <h3>Verified before recording</h3>
+            <p>Every visit confirms explicit patient consent and insurance plan rules before opening the encounter room.</p>
           </div>
-          <div class="sec-feature">
-            <span class="pill pill-ochre">Clinician Sign-Off</span>
-            <h3>You stay in complete control</h3>
-            <p>Every SOAP note, diagnosis code, and billable therapy unit is reviewed, editable, and digitally signed by the treating clinician.</p>
-          </div>
-        </div>
-
-        <div class="closing-obsidian">
-          <div>
-            <h2>Bring calm back to every patient visit.</h2>
-            <p>
-              Start a visit, speak naturally at the treatment table, track hands-on therapy minutes separately,
-              and sign a complete SOAP note and itemized bill in seconds.
-            </p>
-          </div>
-          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
-            <a href="/app" class="btn btn-primary" style="min-height:52px;padding:0 1.75rem;font-size:0.96rem;">Launch Clinic Workspace &rarr;</a>
+          <div class="pillar-col">
+            <span class="pillar-num">CONTROL</span>
+            <h3>Clinician sign-off</h3>
+            <p>Nothing is billed without your review. Edit any SOAP section, adjust diagnoses, and sign cleanly in one click.</p>
           </div>
         </div>
       </div>
     </section>
+
+    <!-- CLOSING CTA -->
+    <section class="closing-band">
+      <div class="wrap">
+        <h2>Ready for quieter clinic days?</h2>
+        <p>Start a visit, speak naturally, and sign a complete SOAP note and itemized claim in seconds.</p>
+        <a href="/app" class="btn btn-primary" style="min-height:46px;padding:0 1.6rem;">Open Clinic Workspace &rarr;</a>
+      </div>
+    </section>
   </main>
 
-  <footer class="landing-footer">
-    <div class="wrap footer-row">
-      <div class="brand-lockup" style="font-size:1rem;">
-        <span class="brand-dot"></span>
-        <span>Anamnesis</span>
-      </div>
-      <div style="display:flex;gap:1.5rem;font-size:0.86rem;color:var(--ink-3);">
-        <span>Ambient Clinical Documentation &amp; Therapy Billing</span>
-        <a href="/app" style="color:var(--emerald);font-weight:600;">Clinic Sign In &rarr;</a>
-      </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span class="brand-mark"><span class="brand-square"></span>Anamnesis</span>
+      <a href="/app" style="color:var(--brand);font-weight:500;">Clinic Sign In &rarr;</a>
     </div>
   </footer>
 
-  <script type="module" src="/web/src/landing/landing.js"></script>
+  <script type="module" src="/web/src/landing/landing.js?v=5"></script>
 </body>
 </html>

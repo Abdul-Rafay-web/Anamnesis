@@ -164,7 +164,7 @@ function startLiveMicWaveformLoop() {
       for (let i = 0; i < bars; i++) {
         const raw = freqBuf[(i * 2) % freqBuf.length] / 255.0;
         const bh = Math.max(3, raw * (h - 4));
-        ctx.fillStyle = raw > 0.55 ? "#DC2626" : "#0F6A6B";
+        ctx.fillStyle = raw > 0.55 ? "#DC2626" : "#2563EB";
         ctx.beginPath();
         ctx.roundRect(i * gap + 1.5, mid - bh / 2, Math.max(2.5, gap * 0.5), bh, 99);
         ctx.fill();
@@ -172,7 +172,7 @@ function startLiveMicWaveformLoop() {
       requestAnimationFrame(draw);
     } else {
       for (let i = 0; i < bars; i++) {
-        ctx.fillStyle = "rgba(148, 163, 184, 0.45)";
+        ctx.fillStyle = "rgba(161, 161, 170, 0.45)";
         ctx.beginPath();
         ctx.roundRect(i * gap + 1.5, mid - 1.5, Math.max(2.5, gap * 0.5), 3, 99);
         ctx.fill();
@@ -359,7 +359,7 @@ function syncRecordButtonsUi() {
     if (heroLbl) heroLbl.textContent = "End Visit";
     if (tag) {
       tag.textContent = "Listening";
-      tag.className = "pill pill-terracotta";
+      tag.className = "pill pill-danger";
     }
   } else {
     heroBtn?.classList.remove("recording");
@@ -458,8 +458,8 @@ function renderSessionsList() {
         <div>
           <div style="display:flex;align-items:center;gap:0.55rem;margin-bottom:0.25rem;flex-wrap:wrap;">
             <strong class="mono" style="font-size:0.95rem;">${escapeHtml(mrn)}</strong>
-            <span class="pill ${s.status === "live" ? "pill-emerald" : s.status === "finalized" ? "pill-ochre" : ""}">${escapeHtml(statusLabel)}</span>
-            ${consented ? '<span class="pill pill-emerald">Consented</span>' : '<span class="pill pill-terracotta">Consent Needed</span>'}
+            <span class="pill ${s.status === "live" ? "pill-brand" : s.status === "finalized" ? "pill-amber" : ""}">${escapeHtml(statusLabel)}</span>
+            ${consented ? '<span class="pill pill-brand">Consented</span>' : '<span class="pill pill-danger">Consent Needed</span>'}
           </div>
           <div style="font-size:0.8rem;color:var(--ink-3);">
             ${s.discipline.toUpperCase()} &middot; ${escapeHtml(payerName)} &middot; Duration ${formatMmSs(s.audio_ms || 0)}
@@ -583,7 +583,7 @@ function renderTranscript() {
     const pills = (seg.entities || [])
       .map((e) => {
         const label = e.eligible ? `✓ ${escapeHtml(e.span_text)}` : `✕ ${escapeHtml(e.span_text)} (ruled out)`;
-        return `<span class="pill ${e.eligible ? "pill-emerald" : "pill-crimson"}">${label}</span>`;
+        return `<span class="pill ${e.eligible ? "pill-brand" : "pill-danger"}">${label}</span>`;
       })
       .join("");
     const roleCls = seg.role === "clinician" ? "clinician" : "patient";
@@ -605,7 +605,7 @@ function renderTranscript() {
     parts.push(`
       <div class="speech-bubble live-interim" id="liveSpeakingBubble">
         <div class="bubble-meta">
-          <span style="color:var(--emerald);font-weight:700;">● Speaking (${formatSpeakerDisplay(appState.liveInterim.role)})...</span>
+          <span style="color:var(--brand);font-weight:700;">● Speaking (${formatSpeakerDisplay(appState.liveInterim.role)})...</span>
           <span class="mono">${formatMmSs(appState.visitRecordingMs)}</span>
         </div>
         <div>${escapeHtml(appState.liveInterim.text)}</div>
@@ -695,8 +695,8 @@ function renderCards() {
       (c) => `
       <div class="dx-floating-card ${c.status === "accepted" ? "accepted" : ""}">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-          <strong class="mono" style="font-size:1.05rem;color:var(--emerald);">${escapeHtml(c.code)}</strong>
-          <span class="pill ${c.is_primary ? "pill-emerald" : "pill-ochre"}">
+          <strong class="mono" style="font-size:1.05rem;color:var(--brand);">${escapeHtml(c.code)}</strong>
+          <span class="pill ${c.is_primary ? "pill-brand" : "pill-amber"}">
             ${c.is_primary ? "Primary" : c.status === "accepted" ? "Confirmed" : "Suggested"} &middot; ${Math.round(c.confidence * 100)}%
           </span>
         </div>
@@ -782,10 +782,10 @@ function renderBillingAndRibbon() {
           return `
             <div class="billing-line-row">
               <div>
-                <strong>${escapeHtml(title)}</strong> <span class="mono" style="color:var(--emerald);font-size:0.78rem;">${escapeHtml(ln.cpt_code)}</span>
+                <strong>${escapeHtml(title)}</strong> <span class="mono" style="color:var(--brand);font-size:0.78rem;">${escapeHtml(ln.cpt_code)}</span>
                 <div style="font-size:0.76rem;color:var(--ink-3);">${ln.minutes} min billed &middot; Modifiers: ${(ln.modifiers || []).join(", ") || "None"}</div>
               </div>
-              <span class="pill pill-emerald mono">${ln.units} unit${ln.units === 1 ? "" : "s"}</span>
+              <span class="pill pill-brand mono">${ln.units} unit${ln.units === 1 ? "" : "s"}</span>
             </div>`;
         })
         .join("");
@@ -1250,10 +1250,10 @@ function renderSignoffStudio(data) {
           <div class="dx-floating-card ${d.status === "accepted" ? "accepted" : ""}" style="${d.status === "declined" ? "opacity:0.55;" : ""}">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
               <div>
-                <strong class="mono" style="color:var(--emerald);font-size:0.98rem;">${escapeHtml(d.code)}</strong>
+                <strong class="mono" style="color:var(--brand);font-size:0.98rem;">${escapeHtml(d.code)}</strong>
                 <span style="font-size:0.9rem;font-weight:600;margin-left:6px;">${escapeHtml(d.label)}</span>
               </div>
-              <span class="pill ${d.is_primary ? "pill-emerald" : d.status === "declined" ? "pill-crimson" : "pill-ochre"}">
+              <span class="pill ${d.is_primary ? "pill-brand" : d.status === "declined" ? "pill-danger" : "pill-amber"}">
                 ${d.is_primary ? "Primary #1" : d.status === "accepted" ? "Included" : d.status === "declined" ? "Excluded" : "Suggested"}
               </span>
             </div>
@@ -1302,7 +1302,7 @@ function renderSignoffStudio(data) {
   if (deniedWrap && deniedChips) {
     if (denied && denied.length) {
       deniedChips.innerHTML = denied
-        .map((span) => `<span class="pill pill-crimson">✕ ${escapeHtml(span)}</span>`)
+        .map((span) => `<span class="pill pill-danger">✕ ${escapeHtml(span)}</span>`)
         .join("");
       deniedWrap.classList.remove("hidden");
     } else {
@@ -1336,7 +1336,7 @@ function renderSignoffStudio(data) {
             <div style="min-width:0;">
               <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
                 <strong style="font-size:0.94rem;">${escapeHtml(ln.procedure_name)}</strong>
-                <span class="pill pill-emerald mono">${escapeHtml(ln.cpt_code)}</span>
+                <span class="pill pill-brand mono">${escapeHtml(ln.cpt_code)}</span>
               </div>
               <div style="font-size:0.78rem;color:var(--ink-3);margin-top:0.25rem;">
                 ${ln.minutes} min &middot; ${ln.units} unit${ln.units === 1 ? "" : "s"} @ ${formatUsd(ln.unit_rate_usd)}/unit &middot; Modifiers: ${(ln.modifiers || []).join(", ") || "None"}${dxTags ? ` &middot; Linked Dx: ${escapeHtml(dxTags)}` : ""}
@@ -1696,7 +1696,7 @@ function wireEvents() {
         .map(
           (item) => `
         <div class="dx-floating-card" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;padding:0.8rem 1rem;">
-          <div><strong class="mono" style="color:var(--emerald);">${escapeHtml(item.code)}</strong> <span style="font-size:0.86rem;">${escapeHtml(item.label)}</span></div>
+          <div><strong class="mono" style="color:var(--brand);">${escapeHtml(item.code)}</strong> <span style="font-size:0.86rem;">${escapeHtml(item.label)}</span></div>
           <button type="button" class="btn add-manual-btn" style="min-height:36px;font-size:0.8rem;" data-code="${item.code}">Add</button>
         </div>`,
         )

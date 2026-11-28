@@ -1,49 +1,38 @@
-/* Anamnesis — Calm Clinical Minimalist Design System (Porcelain, Crisp White, Slate Ink & Deep Teal) */
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+/* Anamnesis — Pure White, Zinc & Royal Blue Design System (Inter + Geist Mono) */
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap");
 
 :root {
-  /* Serene Light Palette — zero yellow-beige, zero clashing dark slabs */
-  --bg-canvas: #F8F9FB;
-  --bg-subtle: #F1F3F6;
+  /* Crisp Apple / Stripe / Vercel Neutral Scale — ZERO green/teal */
+  --bg-canvas: #FAFAFA;
+  --bg-subtle: #F4F4F5;
   --bg-card: #FFFFFF;
-  --bg-obsidian: #111827;
-  --bg-obsidian-elevated: #1B2434;
-  --bg-obsidian-soft: #243044;
 
-  /* Crisp Slate Ink Hierarchy */
-  --ink-1: #0F172A;
-  --ink-2: #475569;
-  --ink-3: #8A94A6;
-  --ink-on-dark-1: #F8FAFC;
-  --ink-on-dark-2: #94A3B8;
+  --ink-1: #09090B;
+  --ink-2: #52525B;
+  --ink-3: #A1A1AA;
 
-  /* ONE Refined Clinical Accent (Deep Clinical Teal) + Semantic Status Only */
-  --emerald: #0F6A6B;
-  --emerald-hover: #0B5556;
-  --emerald-bright: #148687;
-  --emerald-wash: #ECF7F7;
+  /* Single Signature Accent: Royal Blue (#2563EB) */
+  --brand: #2563EB;
+  --brand-hover: #1D4ED8;
+  --brand-wash: #EFF6FF;
+  --brand-border: #BFDBFE;
 
-  --terracotta: #DC2626;
-  --terracotta-wash: #FEF2F2;
+  /* Semantic Status Only */
+  --danger: #DC2626;
+  --danger-wash: #FEF2F2;
+  --amber: #D97706;
+  --amber-wash: #FFFBEB;
 
-  --ochre: #B45309;
-  --ochre-wash: #FFFBEB;
+  /* Hairlines & Whisper Shadows */
+  --line-soft: #E4E4E7;
+  --line-med: #D4D4D8;
 
-  --crimson: #DC2626;
-  --crimson-wash: #FEF2F2;
+  --shadow-xs: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --shadow-sm: 0 2px 8px -2px rgba(9, 9, 11, 0.05), 0 1px 2px rgba(9, 9, 11, 0.03);
+  --shadow-md: 0 12px 32px -8px rgba(9, 9, 11, 0.08), 0 2px 6px rgba(9, 9, 11, 0.03);
 
-  /* Hairline Borders & Whisper Shadows */
-  --line-soft: #E6E9EF;
-  --line-med: #D5DBE4;
-  --line-dark-soft: rgba(248, 250, 252, 0.12);
-
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 16px -4px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03);
-  --shadow-lg: 0 18px 44px -14px rgba(15, 23, 42, 0.12);
-
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --r-sm: 8px;
   --r-md: 12px;
@@ -52,37 +41,30 @@
 }
 
 [data-theme="dark"] {
-  --bg-canvas: #0B0F17;
-  --bg-subtle: #131A26;
-  --bg-card: #111827;
-  --bg-obsidian: #0F172A;
-  --bg-obsidian-elevated: #1E293B;
-  --bg-obsidian-soft: #263449;
+  --bg-canvas: #09090B;
+  --bg-subtle: #18181B;
+  --bg-card: #111113;
 
-  --ink-1: #F8FAFC;
-  --ink-2: #94A3B8;
-  --ink-3: #64748B;
+  --ink-1: #FAFAFA;
+  --ink-2: #A1A1AA;
+  --ink-3: #71717A;
 
-  --emerald: #2DD4BF;
-  --emerald-hover: #14B8A6;
-  --emerald-bright: #5EEAD4;
-  --emerald-wash: rgba(45, 212, 191, 0.12);
+  --brand: #3B82F6;
+  --brand-hover: #2563EB;
+  --brand-wash: rgba(59, 130, 246, 0.14);
+  --brand-border: rgba(59, 130, 246, 0.3);
 
-  --terracotta: #F87171;
-  --terracotta-wash: rgba(248, 113, 113, 0.14);
+  --danger: #EF4444;
+  --danger-wash: rgba(239, 68, 68, 0.14);
+  --amber: #F59E0B;
+  --amber-wash: rgba(245, 158, 11, 0.14);
 
-  --ochre: #FBBF24;
-  --ochre-wash: rgba(251, 191, 36, 0.14);
+  --line-soft: #27272A;
+  --line-med: #3F3F46;
 
-  --crimson: #F87171;
-  --crimson-wash: rgba(248, 113, 113, 0.14);
-
-  --line-soft: #1E293B;
-  --line-med: #334155;
-
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 24px 56px -16px rgba(0, 0, 0, 0.6);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 16px 40px -10px rgba(0, 0, 0, 0.6);
 }
 
 *,
@@ -97,7 +79,7 @@ html {
 
 body {
   margin: 0;
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
   background: var(--bg-canvas);
   color: var(--ink-1);
   line-height: 1.55;
@@ -106,9 +88,9 @@ body {
 }
 
 h1, h2, h3, h4 {
-  font-family: var(--font-display);
-  letter-spacing: -0.025em;
-  line-height: 1.18;
+  font-family: var(--font-sans);
+  letter-spacing: -0.03em;
+  line-height: 1.14;
   margin: 0;
   font-weight: 600;
 }
@@ -124,30 +106,29 @@ a {
 }
 
 button, input, select, textarea {
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
 }
 
-/* Crisp Minimal Controls */
+/* Crisp Apple / Linear Buttons */
 .btn {
   min-height: 38px;
-  padding: 0 1rem;
-  border-radius: 10px;
+  padding: 0 0.95rem;
+  border-radius: 9px;
   border: 1px solid var(--line-med);
   background: var(--bg-card);
   color: var(--ink-1);
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease;
 }
 
 .btn:hover:not(:disabled) {
   background: var(--bg-subtle);
-  border-color: #CBD5E1;
 }
 
 .btn:active:not(:disabled) {
@@ -155,37 +136,19 @@ button, input, select, textarea {
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
 .btn-primary {
-  background: var(--ink-1);
-  border-color: var(--ink-1);
+  background: var(--brand);
+  border-color: var(--brand);
   color: #FFFFFF;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #1E293B;
-  border-color: #1E293B;
-  color: #FFFFFF;
-}
-
-[data-theme="dark"] .btn-primary {
-  background: #F8FAFC;
-  border-color: #F8FAFC;
-  color: #0F172A;
-}
-
-.btn-accent {
-  background: var(--emerald);
-  border-color: var(--emerald);
-  color: #FFFFFF;
-}
-
-.btn-accent:hover:not(:disabled) {
-  background: var(--emerald-hover);
-  border-color: var(--emerald-hover);
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
   color: #FFFFFF;
 }
 
@@ -195,14 +158,18 @@ button, input, select, textarea {
   color: var(--bg-card);
 }
 
+.btn-dark:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
 .btn-danger {
-  background: var(--crimson-wash);
+  background: var(--danger-wash);
   border-color: transparent;
-  color: var(--crimson);
+  color: var(--danger);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: var(--crimson);
+  background: var(--danger);
   color: #FFFFFF;
 }
 
@@ -215,14 +182,13 @@ button, input, select, textarea {
 .btn-ghost:hover:not(:disabled) {
   background: var(--bg-subtle);
   color: var(--ink-1);
-  border-color: transparent;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.22rem 0.65rem;
+  padding: 0.2rem 0.62rem;
   border-radius: var(--r-pill);
   font-size: 0.74rem;
   font-weight: 500;
@@ -230,20 +196,19 @@ button, input, select, textarea {
   color: var(--ink-2);
 }
 
-.pill-emerald {
-  background: var(--emerald-wash);
-  color: var(--emerald);
+.pill-brand {
+  background: var(--brand-wash);
+  color: var(--brand);
 }
 
-.pill-terracotta,
-.pill-crimson {
-  background: var(--crimson-wash);
-  color: var(--crimson);
+.pill-danger {
+  background: var(--danger-wash);
+  color: var(--danger);
 }
 
-.pill-ochre {
-  background: var(--ochre-wash);
-  color: var(--ochre);
+.pill-amber {
+  background: var(--amber-wash);
+  color: var(--amber);
 }
 
 .hidden {
