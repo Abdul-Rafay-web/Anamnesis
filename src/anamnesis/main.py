@@ -122,7 +122,7 @@ def create_app(
         app.state.password_service = PasswordService()
         app.state.token_service = TokenService(resolved_settings.security)
         app.state.envelope_cipher = EnvelopeCipher.from_base64(
-            resolved_settings.security.master_kek_b64.get_secret_value()
+            resolved_settings.security.master_kek_b64.get_secret_value().strip()
         )
 
         logger.info("anamnesis.startup", env=resolved_settings.env, version=__version__)
@@ -163,7 +163,7 @@ def create_app(
         app.state.password_service = PasswordService()
         app.state.token_service = TokenService(resolved_settings.security)
         app.state.envelope_cipher = EnvelopeCipher.from_base64(
-            resolved_settings.security.master_kek_b64.get_secret_value()
+            resolved_settings.security.master_kek_b64.get_secret_value().strip()
         )
     app.add_middleware(
         CORSMiddleware,
@@ -184,7 +184,8 @@ def create_app(
     app.include_router(codes.router)
     app.include_router(gateway_server.router)
 
-    web_root = Path(__file__).resolve().parents[2] / "web"
+    candidate_web = Path(__file__).resolve().parents[2] / "web"
+    web_root = candidate_web if candidate_web.exists() else (Path.cwd() / "web")
     if web_root.exists():
         app.mount("/web", StaticFiles(directory=str(web_root)), name="web")
 
