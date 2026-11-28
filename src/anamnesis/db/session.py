@@ -80,13 +80,16 @@ def create_oltp_engine(settings: Settings) -> AsyncEngine:
             "pool_pre_ping": True,
         }
     )
+    cmd_timeout_s = 12.0 if is_serverless else timeout_ms / 1000.0
+    stmt_timeout_ms = max(timeout_ms, 10000) if is_serverless else timeout_ms
     engine = create_async_engine(
         str(settings.db.oltp_url),
         **pool_kwargs,
         connect_args={
-            "command_timeout": timeout_ms / 1000.0,
+            "timeout": cmd_timeout_s,
+            "command_timeout": cmd_timeout_s,
             "server_settings": {
-                "statement_timeout": str(timeout_ms),
+                "statement_timeout": str(stmt_timeout_ms),
                 "application_name": "anamnesis-oltp",
             },
         },
