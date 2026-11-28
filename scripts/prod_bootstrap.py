@@ -58,7 +58,8 @@ def main() -> None:
         asyncio.run(_seed_catalog_and_clinic())
         print("[anamnesis] Cloud database bootstrap complete!", flush=True)
 
-    port = os.environ.get("PORT", "8000").strip() or "8000"
+    default_port = "7860" if os.environ.get("SPACE_ID") else "8000"
+    port = os.environ.get("PORT", default_port).strip() or default_port
     os.execv(  # noqa: S606
         sys.executable,
         [

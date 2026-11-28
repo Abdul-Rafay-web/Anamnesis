@@ -1,3 +1,13 @@
+---
+title: Anamnesis
+emoji: 🩺
+colorFrom: red
+colorTo: gray
+sdk: docker
+app_port: 7860
+short_description: Clinical Scribe, SOAP Notes & Therapy Chronometer
+---
+
 # Anamnesis
 
 **Live Clinical Auscultation, Streaming Medical Coding & Chronometric Billing Engine (v2.0)**
