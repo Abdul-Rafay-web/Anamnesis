@@ -1058,6 +1058,73 @@ async function startBrowserWebSpeechFallback() {
   rec.start();
 }
 
+function startServerlessChunkPipeline(workletNode) {
+  appState.recordingMode = "serverless-chunk";
+  syncRecordButtonsUi();
+  setPipelineStatus("Listening live — conversation, diagnoses & therapy cues update automatically.");
+
+  let chunkBuffers = [];
+  let chunkSamples = 0;
+  let maxPeak = 0;
+  let chunkStartMs = appState.visitRecordingMs;
+
+  workletNode.port.onmessage = async (evt) => {
+    if (!appState.isRecording || appState.paused) return;
+    const pcmBuf = evt.data;
+    const view = new Int16Array(pcmBuf);
+    for (let i = 0; i < view.length; i += 8) {
+      const a = Math.abs(view[i]);
+      if (a > maxPeak) maxPeak = a;
+    }
+    chunkBuffers.push(new Uint8Array(pcmBuf));
+    chunkSamples += view.length;
+
+    // Every ~2.2 seconds (35,200 samples @ 16 kHz), flush spoken audio to serverless backend
+    if (chunkSamples >= 35200) {
+      const totalBytes = chunkBuffers.reduce((acc, b) => acc + b.byteLength, 0);
+      const merged = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const b of chunkBuffers) {
+        merged.set(b, offset);
+        offset += b.byteLength;
+      }
+      const peakSnap = maxPeak;
+      const startSnap = chunkStartMs;
+      const endSnap = appState.visitRecordingMs;
+      chunkBuffers = [];
+      chunkSamples = 0;
+      maxPeak = 0;
+      chunkStartMs = endSnap;
+
+      // Skip pure silence frames (< ~1.2% full-scale peak)
+      if (peakSnap < 400 || !appState.activeSession) return;
+
+      try {
+        const res = await fetch(
+          `${API_BASE}/v1/sessions/${appState.activeSession.id}/audio-chunk?start_ms=${Math.round(startSnap)}&end_ms=${Math.max(Math.round(startSnap) + 500, Math.round(endSnap))}`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${appState.accessToken}`,
+              "Content-Type": "application/octet-stream",
+            },
+            body: merged.buffer,
+          },
+        );
+        if (res.ok) {
+          const out = await res.json();
+          if (out.transcribed) {
+            if (out.service_proposal) showServiceProposalBanner(out.service_proposal);
+            await refreshActiveSessionData();
+          }
+        }
+      } catch {
+        /* ignore transient network hiccup */
+      }
+    }
+  };
+}
+
 async function startAmbientAudioPipeline(audioCtx, micSource) {
   appState.recordingMode = "ambient";
   appState.pcmFramesSent = 0;
@@ -1144,7 +1211,11 @@ async function startAmbientAudioPipeline(audioCtx, micSource) {
 
   ws.onclose = () => {
     if (appState.isRecording && !wsReady) {
-      startBrowserWebSpeechFallback();
+      if (appState.asrStatus.deepgram_configured) {
+        startServerlessChunkPipeline(workletNode);
+      } else {
+        startBrowserWebSpeechFallback();
+      }
     }
   };
 }

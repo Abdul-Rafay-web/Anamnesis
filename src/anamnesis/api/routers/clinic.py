@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import io
+import wave
 from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, status
+import httpx
+from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -966,6 +969,102 @@ class SoapNoteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     as_of_ms: int | None = Field(default=None, ge=0)
+
+
+@router.post("/v1/sessions/{session_id}/audio-chunk")
+async def transcribe_serverless_audio_chunk(
+    session_id: UUID,
+    request: Request,
+    principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(require_roles(UserRole.CLINICIAN, UserRole.ASSISTANT, UserRole.ADMIN)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_oltp_session)],
+    session_repo: Annotated[SessionRepositoryProtocol, Depends(get_session_repo)],
+    cipher: Annotated[EnvelopeCipher, Depends(get_envelope_cipher)],
+    redis: Annotated[Any, Depends(get_redis_client)],
+    start_ms: Annotated[int, Query(ge=0)] = 0,
+    end_ms: Annotated[int, Query(gt=0)] = 2200,
+) -> dict[str, Any]:
+    """Serverless-compatible 16 kHz PCM16 audio chunk transcription (for Vercel deployments)."""
+    pcm_bytes = await request.body()
+    if len(pcm_bytes) < 640:
+        return {"transcribed": False, "text": ""}
+
+    dg_configured, dg_model = _is_deepgram_configured(request)
+    if not dg_configured:
+        return {"transcribed": False, "text": ""}
+
+    override_key: str | None = getattr(request.app.state, "deepgram_api_key_override", None)
+    dg_key = (
+        override_key or request.app.state.settings.deepgram.api_key.get_secret_value()
+    ).strip()
+
+    wav_buf = io.BytesIO()
+    with wave.open(wav_buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(pcm_bytes)
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        dg_resp = await client.post(
+            "https://api.deepgram.com/v1/listen",
+            params={
+                "model": dg_model,
+                "language": "en",
+                "smart_format": "true",
+                "diarize": "true",
+            },
+            headers={
+                "Authorization": f"Token {dg_key}",
+                "Content-Type": "audio/wav",
+            },
+            content=wav_buf.getvalue(),
+        )
+        dg_resp.raise_for_status()
+        dg_json = dg_resp.json()
+
+    alt = dg_json.get("results", {}).get("channels", [{}])[0].get("alternatives", [{}])[0]
+    transcript_text = str(alt.get("transcript", "")).strip()
+    if len(transcript_text) < 2:
+        return {"transcribed": False, "text": ""}
+
+    words = alt.get("words") or []
+    speaker_idx = int(words[0].get("speaker", 0)) if words else 0
+    lower = transcript_text.lower()
+    is_clinician_cue = any(
+        cue in lower
+        for cue in (
+            "let's start",
+            "let's move",
+            "let's switch",
+            "any numbness",
+            "quad sets",
+            "manual therapy",
+            "gait training",
+        )
+    )
+    inferred_role = (
+        SpeakerRole.CLINICIAN if (is_clinician_cue or speaker_idx == 1) else SpeakerRole.PATIENT
+    )
+
+    utt_out = await ingest_live_utterance_through_nlp(
+        session_id=session_id,
+        payload=UtteranceRequest(
+            role=inferred_role,
+            text=transcript_text,
+            start_ms=start_ms,
+            end_ms=max(start_ms + 500, end_ms),
+        ),
+        request=request,
+        principal=principal,
+        db=db,
+        session_repo=session_repo,
+        cipher=cipher,
+        redis=redis,
+    )
+    return {"transcribed": True, **utt_out}
 
 
 @router.post("/v1/sessions/{session_id}/soap-note")

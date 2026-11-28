@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import signal
 import threading
 from collections.abc import AsyncIterator, Iterator
@@ -140,6 +141,30 @@ def create_app(
                 logger.info("anamnesis.shutdown.complete")
 
     app = FastAPI(title="Anamnesis", version=__version__, lifespan=lifespan)
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        eager_oltp = oltp_engine or create_oltp_engine(resolved_settings)
+        eager_job = job_engine or create_job_engine(resolved_settings)
+        app.state.settings = resolved_settings
+        app.state.draining = False
+        app.state.oltp_engine = eager_oltp
+        app.state.engine = eager_oltp
+        app.state.job_engine = eager_job
+        app.state.redis = redis_client
+        app.state.oltp_session_factory = async_sessionmaker(
+            eager_oltp,
+            class_=AsyncSession,
+            expire_on_commit=False,
+        )
+        app.state.job_session_factory = async_sessionmaker(
+            eager_job,
+            class_=AsyncSession,
+            expire_on_commit=False,
+        )
+        app.state.password_service = PasswordService()
+        app.state.token_service = TokenService(resolved_settings.security)
+        app.state.envelope_cipher = EnvelopeCipher.from_base64(
+            resolved_settings.security.master_kek_b64.get_secret_value()
+        )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],

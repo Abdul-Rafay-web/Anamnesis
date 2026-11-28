@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator, Callable
 from typing import Annotated, Any
 
@@ -10,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from anamnesis.api.idempotency import IdempotencyGuard
 from anamnesis.config import Settings
+from anamnesis.db.redis import create_redis_client
 from anamnesis.db.repositories import (
     AuditRepository,
     AuditRepositoryProtocol,
@@ -33,8 +35,15 @@ def get_app_settings(request: Request) -> Settings:
     return settings
 
 
-def get_redis_client(request: Request) -> Any:
-    return request.app.state.redis
+async def get_redis_client(request: Request) -> AsyncIterator[Any]:
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        client = create_redis_client(request.app.state.settings)
+        try:
+            yield client
+        finally:
+            await client.aclose()
+    else:
+        yield request.app.state.redis
 
 
 async def get_oltp_session(request: Request) -> AsyncIterator[AsyncSession]:

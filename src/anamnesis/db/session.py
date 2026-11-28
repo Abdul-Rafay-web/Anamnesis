@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from typing import Any
 from sqlalchemy import event, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from anamnesis.config import Settings
 from anamnesis.observability.context import get_request_id, sanitize_correlation_id
@@ -68,11 +70,19 @@ def _attach_query_commenter(engine: AsyncEngine) -> AsyncEngine:
 def create_oltp_engine(settings: Settings) -> AsyncEngine:
     """Create the bounded, strict-timeout async engine for live clinical OLTP paths."""
     timeout_ms = settings.db.oltp_statement_timeout_ms
+    is_serverless = bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
+    pool_kwargs: dict[str, Any] = (
+        {"poolclass": NullPool}
+        if is_serverless
+        else {
+            "pool_size": settings.db.oltp_pool_size,
+            "max_overflow": settings.db.oltp_max_overflow,
+            "pool_pre_ping": True,
+        }
+    )
     engine = create_async_engine(
         str(settings.db.oltp_url),
-        pool_size=settings.db.oltp_pool_size,
-        max_overflow=settings.db.oltp_max_overflow,
-        pool_pre_ping=True,
+        **pool_kwargs,
         connect_args={
             "command_timeout": timeout_ms / 1000.0,
             "server_settings": {
@@ -87,11 +97,19 @@ def create_oltp_engine(settings: Settings) -> AsyncEngine:
 def create_job_engine(settings: Settings) -> AsyncEngine:
     """Create the isolated async engine for offline batch & arq worker queries."""
     timeout_ms = settings.db.job_statement_timeout_ms
+    is_serverless = bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
+    pool_kwargs: dict[str, Any] = (
+        {"poolclass": NullPool}
+        if is_serverless
+        else {
+            "pool_size": settings.db.job_pool_size,
+            "max_overflow": settings.db.job_max_overflow,
+            "pool_pre_ping": True,
+        }
+    )
     engine = create_async_engine(
         str(settings.db.job_url),
-        pool_size=settings.db.job_pool_size,
-        max_overflow=settings.db.job_max_overflow,
-        pool_pre_ping=True,
+        **pool_kwargs,
         connect_args={
             "command_timeout": timeout_ms / 1000.0,
             "server_settings": {
