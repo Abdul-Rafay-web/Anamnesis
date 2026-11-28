@@ -449,16 +449,16 @@ class SqlGatewaySessionStore:
             }:
                 msg = f"Cannot stream audio for session in status '{row.status.value}'"
                 raise StateTransitionError(msg)
-            # Gracefully pause any other stale LIVE session owned by the same clinician so
-            # starting a new encounter respects `uq_sessions_one_live_per_clinician` cleanly.
+            # Gracefully close any other stale LIVE/PAUSED session owned by the same clinician so
+            # starting a new encounter respects `one_live_session_per_clinician` cleanly.
             await db.execute(
                 update(SessionORM)
                 .where(
                     SessionORM.clinician_id == row.clinician_id,
                     SessionORM.id != session_id,
-                    SessionORM.status == SessionStatus.LIVE,
+                    SessionORM.status.in_([SessionStatus.LIVE, SessionStatus.PAUSED]),
                 )
-                .values(status=SessionStatus.PAUSED)
+                .values(status=SessionStatus.ENDED, ended_at=started_at)
             )
             row.status = SessionStatus.LIVE
             if row.started_at is None:

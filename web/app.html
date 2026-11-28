@@ -244,11 +244,11 @@
           <!-- TIMER 1: TOTAL VISIT RECORDING TIMER (AUDIO + CONVERSATION) -->
           <div class="timer-card timer-card-obsidian" id="visitRecorderCard">
             <div class="timer-card-head">
-              <div>
-                <div class="timer-eyebrow">1 &middot; VISIT RECORDING (AUDIO &amp; CONVERSATION)</div>
-                <div class="timer-sub-note">Tracks the full room conversation &mdash; separate from therapy billing timers.</div>
+              <div style="min-width:0;">
+                <div class="timer-eyebrow">VISIT RECORDING</div>
+                <div class="timer-sub-note">Full room conversation &mdash; separate from therapy billing</div>
               </div>
-              <span class="pill" id="asrStatusPill" style="background:rgba(124,224,195,0.16);color:#7CE0C3;">Deepgram Medical Ready</span>
+              <span class="pill" id="asrStatusPill" style="background:rgba(124,224,195,0.16);color:#7CE0C3;flex-shrink:0;">Deepgram Ready</span>
             </div>
 
             <div class="recorder-main-row">
@@ -259,12 +259,12 @@
 
               <div class="stopwatch-block">
                 <div class="stopwatch-value" id="visitRecordingClock">00:00</div>
-                <div class="stopwatch-caption" id="recordingStateCaption">Not recording yet</div>
+                <div class="stopwatch-caption" id="recordingStateCaption">Not recording</div>
               </div>
 
               <div class="voice-meter-box">
-                <canvas id="liveMicWaveform" width="260" height="44"></canvas>
-                <span class="voice-meter-label" id="micLevelLabel">Mic Ready</span>
+                <canvas id="liveMicWaveform" width="220" height="40"></canvas>
+                <span class="voice-meter-label" id="micLevelLabel">Idle</span>
               </div>
             </div>
 
@@ -273,7 +273,7 @@
                 Pause Break
               </button>
               <span class="recorder-helper" id="pipelineActivityText">
-                Press <strong>Start Recording</strong> and speak naturally &mdash; your live words appear directly in the conversation below.
+                Press Start Recording and talk naturally &mdash; words appear live below.
               </span>
             </div>
           </div>
@@ -281,56 +281,79 @@
           <!-- TIMER 2: SPECIFIC TREATMENT ACTIVITY TIMER (COMPLETELY SEPARATE!) -->
           <div class="timer-card timer-card-activity" id="activityTimerCard">
             <div class="timer-card-head">
-              <div>
-                <div class="timer-eyebrow" style="color:var(--emerald);">2 &middot; CURRENT TREATMENT ACTIVITY (SEPARATE TIMER)</div>
-                <div class="timer-sub-note" style="color:var(--ink-3);">Only runs while performing hands-on billable therapy.</div>
+              <div style="min-width:0;">
+                <div class="timer-eyebrow" style="color:var(--emerald);">TREATMENT ACTIVITY TIMER</div>
+                <div class="timer-sub-note" style="color:var(--ink-3);">Counts only hands-on billable therapy</div>
               </div>
-              <span class="pill pill-emerald" id="payerRuleBadge">CMS 8-Min</span>
+              <span class="pill pill-emerald" id="payerRuleBadge" style="flex-shrink:0;">CMS 8-Min</span>
             </div>
 
             <div class="activity-main-row">
               <div style="min-width:0;">
                 <div class="activity-current-name" id="activeActivityName">No activity running</div>
-                <div class="activity-current-meta" id="activeActivityMeta">Conversation / intake only &mdash; pick an activity below when therapy begins</div>
+                <div class="activity-current-meta" id="activeActivityMeta">Tap an activity below when hands-on therapy starts</div>
               </div>
 
               <div class="stopwatch-block activity-stopwatch">
                 <div class="stopwatch-value" id="activeActivityClock">00:00</div>
-                <div class="stopwatch-caption" id="activeActivityState">Activity Timer Idle</div>
+                <div class="stopwatch-caption" id="activeActivityState">Idle</div>
               </div>
+            </div>
+
+            <div class="activity-quick-pills" id="serviceDeck">
+              <button type="button" class="activity-pill-btn service-pad" data-cpt="97110" data-label="Therapeutic Exercise">
+                <span>Exercise <span class="mono">97110</span></span>
+                <span class="pad-timer mono" data-pad-clock="97110">00:00</span>
+              </button>
+              <button type="button" class="activity-pill-btn service-pad" data-cpt="97140" data-label="Manual Therapy">
+                <span>Manual <span class="mono">97140</span></span>
+                <span class="pad-timer mono" data-pad-clock="97140">00:00</span>
+              </button>
+              <button type="button" class="activity-pill-btn service-pad" data-cpt="97116" data-label="Gait Training">
+                <span>Gait <span class="mono">97116</span></span>
+                <span class="pad-timer mono" data-pad-clock="97116">00:00</span>
+              </button>
+              <button type="button" class="activity-pill-btn service-pad" data-cpt="97530" data-label="Therapeutic Activities">
+                <span>Activities <span class="mono">97530</span></span>
+                <span class="pad-timer mono" data-pad-clock="97530">00:00</span>
+              </button>
             </div>
 
             <div class="activity-footer-row">
               <div class="activity-totals-inline">
-                <span>Total Billed Therapy: <strong id="liveNetMin">0m</strong></span>
+                <span>Billed: <strong id="liveNetMin">0m</strong></span>
                 <span>&middot;</span>
-                <span>Billable Units: <strong id="liveTotalUnits">0</strong></span>
+                <span>Units: <strong id="liveTotalUnits">0</strong></span>
               </div>
-              <button type="button" class="btn btn-danger hidden" style="min-height:38px;padding:0 1rem;font-size:0.82rem;" id="stopActiveSvcBtn">
-                Stop This Activity
-              </button>
+              <div style="display:flex;gap:0.4rem;align-items:center;">
+                <button type="button" class="btn btn-danger hidden" style="min-height:34px;padding:0 0.85rem;font-size:0.78rem;" id="stopActiveSvcBtn">
+                  Stop Activity
+                </button>
+                <button type="button" class="btn btn-ghost" style="min-height:34px;padding:0 0.7rem;font-size:0.76rem;" id="advance10mBtn" title="Add 10 min to test billing rules">+10m</button>
+                <button type="button" class="btn btn-ghost" style="min-height:34px;padding:0 0.7rem;font-size:0.76rem;" id="openEditSvcBtn">Edit</button>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- 3-COLUMN CLINICAL WORKSPACE -->
+        <!-- CLEAN 2-COLUMN CLINICAL WORKSPACE (ZERO CLUTTER) -->
         <div class="sanctuary-grid">
-          <!-- LEFT: LIVE CONVERSATION (WITH REAL-TIME SPEAKING BUBBLE) -->
+          <!-- LEFT (55%): LIVE CONVERSATION -->
           <div class="surface-card">
             <div class="card-title-row">
-              <div>
+              <div style="min-width:0;">
                 <h2>Live Conversation</h2>
-                <p class="card-subtitle">Real-time transcript for doctor &amp; patient. Click any speaker label to switch Doctor/Patient.</p>
+                <p class="card-subtitle">Real-time transcript. Click Doctor / Patient on any bubble to swap speaker.</p>
               </div>
-              <span class="pill" id="wsStateTag">Ready</span>
+              <span class="pill" id="wsStateTag" style="flex-shrink:0;">Ready</span>
             </div>
 
-            <!-- ONE-TAP SPEAKER ROLE CONFIRMATION (APPEARS WHEN 2 VOICES DETECTED) -->
+            <!-- ONE-TAP SPEAKER ROLE CONFIRMATION -->
             <div id="speakerPromptBanner" class="proposal-banner hidden"></div>
 
             <div class="conversation-stream" id="liveTranscriptFeed"></div>
 
-            <!-- LIVE TYPING / MANUAL FALLBACK COMPOSER -->
+            <!-- MANUAL FALLBACK / QUICK SAMPLE PHRASES -->
             <form id="utteranceForm" class="composer-shell">
               <div class="composer-input-row">
                 <select id="uttRole" aria-label="Speaker">
@@ -341,86 +364,38 @@
                 <button type="submit" class="btn btn-primary" style="min-height:42px;padding:0 1rem;">Add</button>
               </div>
               <div class="quick-chips">
-                <button type="button" class="quick-chip" data-role="clinician" data-text="Hi Ahmad, any numbness or tingling in your leg today?">Sample: Ask numbness</button>
-                <button type="button" class="quick-chip" data-role="patient" data-text="Nahi, no numbness, bas my right knee aches going down stairs.">Sample: Urdu + knee pain</button>
-                <button type="button" class="quick-chip" data-role="clinician" data-text="Let's start therapeutic exercise quad sets now.">Sample: Start exercise</button>
+                <button type="button" class="quick-chip" data-role="clinician" data-text="Hi Ahmad, any numbness or tingling in your leg today?">Ask numbness</button>
+                <button type="button" class="quick-chip" data-role="patient" data-text="Nahi, no numbness, bas my right knee aches going down stairs.">Urdu + knee pain</button>
+                <button type="button" class="quick-chip" data-role="clinician" data-text="Let's start therapeutic exercise quad sets now.">Start exercise</button>
               </div>
             </form>
           </div>
 
-          <!-- CENTER: SUGGESTED DIAGNOSES -->
+          <!-- RIGHT (45%): DETECTED DIAGNOSES & BILLING SUMMARY -->
           <div class="surface-card">
             <div class="card-title-row">
-              <div>
-                <h2>Suggested Diagnoses</h2>
-                <p class="card-subtitle">Detected from confirmed symptoms. Denied symptoms are automatically excluded.</p>
+              <div style="min-width:0;">
+                <h2>Detected Diagnoses</h2>
+                <p class="card-subtitle">Confirmed symptoms appear here. Denied symptoms are automatically left out.</p>
               </div>
-              <span class="pill pill-emerald" id="dxCountPill">0 detected</span>
-            </div>
-            <div class="dx-stack" id="liveCardsList"></div>
-          </div>
-
-          <!-- RIGHT: SEPARATE THERAPY ACTIVITY TIMERS & BILLING -->
-          <div class="surface-card">
-            <div class="card-title-row">
-              <div>
-                <h2>Therapy Activities</h2>
-                <p class="card-subtitle">Tap an activity to start its separate timer. Switching stops the previous one automatically.</p>
-              </div>
+              <span class="pill pill-emerald" id="dxCountPill" style="flex-shrink:0;">0 detected</span>
             </div>
 
             <div id="serviceProposalBanner" class="proposal-banner hidden"></div>
 
-            <div class="service-pads" id="serviceDeck">
-              <button type="button" class="service-pad" data-cpt="97110" data-label="Therapeutic Exercise">
-                <div class="pad-top-row">
-                  <strong>97110</strong>
-                  <span class="pad-timer mono" data-pad-clock="97110">00:00</span>
-                </div>
-                <span>Therapeutic Exercise</span>
-              </button>
-              <button type="button" class="service-pad" data-cpt="97140" data-label="Manual Therapy">
-                <div class="pad-top-row">
-                  <strong>97140</strong>
-                  <span class="pad-timer mono" data-pad-clock="97140">00:00</span>
-                </div>
-                <span>Manual Therapy</span>
-              </button>
-              <button type="button" class="service-pad" data-cpt="97116" data-label="Gait Training">
-                <div class="pad-top-row">
-                  <strong>97116</strong>
-                  <span class="pad-timer mono" data-pad-clock="97116">00:00</span>
-                </div>
-                <span>Gait Training</span>
-              </button>
-              <button type="button" class="service-pad" data-cpt="97530" data-label="Therapeutic Activities">
-                <div class="pad-top-row">
-                  <strong>97530</strong>
-                  <span class="pad-timer mono" data-pad-clock="97530">00:00</span>
-                </div>
-                <span>Therapeutic Activities</span>
-              </button>
-            </div>
+            <div class="dx-stack" id="liveCardsList"></div>
 
-            <!-- INDIVIDUAL ACTIVITY LOG & BILLING LINES -->
-            <div>
+            <!-- COMPACT BILLING BREAKDOWN (SHOWS ONLY WHEN THERAPY TIMERS EXIST) -->
+            <div style="border-top:1px solid var(--line-soft);padding-top:1rem;margin-top:0.25rem;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.55rem;">
-                <span style="font-size:0.8rem;font-weight:600;color:var(--ink-2);">Activity Breakdown &amp; Units</span>
-                <div style="display:flex;gap:0.35rem;">
-                  <button type="button" class="btn btn-ghost" style="min-height:32px;padding:0 0.65rem;font-size:0.75rem;" id="advance10mBtn" title="Fast-forward active timer by 10 min for testing">+10m Test</button>
-                  <button type="button" class="btn btn-ghost" style="min-height:32px;padding:0 0.65rem;font-size:0.75rem;" id="openEditSvcBtn">Edit Times</button>
-                </div>
+                <span style="font-size:0.84rem;font-weight:600;color:var(--ink-1);">Billed Therapy Breakdown</span>
+                <span style="font-size:0.76rem;color:var(--ink-3);" id="liveNcciBox">Overlap check clear</span>
               </div>
               <div class="billing-line-cards" id="liveBillingLines"></div>
-            </div>
-
-            <div id="liveTieBox" class="proposal-banner hidden">
-              <span id="liveTieLabel">Remainder tie detected</span>
-              <button type="button" class="btn btn-primary" style="min-height:36px;font-size:0.78rem;" id="swapTieApiBtn">Swap Priority</button>
-            </div>
-
-            <div id="liveNcciBox" style="font-size:0.78rem;color:var(--ink-3);">
-              Compliance check clear &middot; No overlapping therapy timers.
+              <div id="liveTieBox" class="proposal-banner hidden" style="margin-top:0.65rem;">
+                <span id="liveTieLabel">Remainder tie detected</span>
+                <button type="button" class="btn btn-primary" style="min-height:36px;font-size:0.78rem;" id="swapTieApiBtn">Swap Priority</button>
+              </div>
             </div>
           </div>
         </div>

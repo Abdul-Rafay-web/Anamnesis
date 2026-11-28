@@ -354,10 +354,7 @@ function syncRecordButtonsUi() {
       tag.className = "pill pill-terracotta";
     }
     if (asrPill) {
-      asrPill.textContent =
-        appState.recordingMode === "deepgram"
-          ? `● Deepgram ${appState.asrStatus.deepgram_model} Live`
-          : "● Live Browser Speech";
+      asrPill.textContent = appState.recordingMode === "deepgram" ? "● Deepgram Live" : "● Speech Live";
       asrPill.style.background = "rgba(224, 114, 74, 0.25)";
       asrPill.style.color = "#FFD3C2";
     }
@@ -369,9 +366,7 @@ function syncRecordButtonsUi() {
       tag.className = "pill";
     }
     if (asrPill) {
-      asrPill.textContent = appState.asrStatus.deepgram_configured
-        ? `Deepgram ${appState.asrStatus.deepgram_model} Ready`
-        : "Speech Recognition Ready";
+      asrPill.textContent = appState.asrStatus.deepgram_configured ? "Deepgram Ready" : "Speech Ready";
       asrPill.style.background = "rgba(124, 224, 195, 0.16)";
       asrPill.style.color = "#7CE0C3";
     }

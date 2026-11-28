@@ -396,18 +396,19 @@ async def ingest_live_utterance_through_nlp(
         raise ValidationError(msg)
 
     if sess.status == SessionStatus.SCHEDULED:
-        # Gracefully pause any stale LIVE session for this clinician before going LIVE
+        # Gracefully close any stale LIVE/PAUSED session for this clinician before going LIVE
+        now_utc = datetime.now(UTC)
         await db.execute(
             update(SessionORM)
             .where(
                 SessionORM.clinician_id == sess.clinician_id,
                 SessionORM.id != session_id,
-                SessionORM.status == SessionStatus.LIVE,
+                SessionORM.status.in_([SessionStatus.LIVE, SessionStatus.PAUSED]),
             )
-            .values(status=SessionStatus.PAUSED)
+            .values(status=SessionStatus.ENDED, ended_at=now_utc)
         )
         sess.status = SessionStatus.LIVE
-        sess.started_at = datetime.now(UTC)
+        sess.started_at = now_utc
 
     dek = (
         cipher.unwrap_dek(bytes(sess.dek_wrapped), session_id=session_id)
