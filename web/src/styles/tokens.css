@@ -1,69 +1,89 @@
-/* Anamnesis — Clinical Tracing Paper & Kymograph Ink Design System (Zero Cursive, Zero AI Slop) */
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600&family=IBM+Plex+Sans:wght@400;500;600&family=Martian+Mono:wght@400;500;600&display=swap");
+/* Anamnesis — Luxury-Clinical Design System (Alabaster Silk, Botanical Obsidian, Pine Emerald & Terracotta) */
+@import url("https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800&f[]=satoshi@400,500,700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap");
 
 :root {
-  --surface-paper: #ECEFE8;
-  --surface-card: #F9FAF7;
-  --surface-elevated: #FFFFFF;
-  --surface-tint: #E4E8DF;
-  --surface-rose: #F5E7E1;
-  --grid-line: rgba(186, 134, 122, 0.16);
+  /* Warm Gallery Surfaces — zero graph paper, zero harsh hospital white */
+  --bg-canvas: #FAF9F6;
+  --bg-subtle: #F2F0EB;
+  --bg-card: #FFFFFF;
+  --bg-obsidian: #0C1210;
+  --bg-obsidian-elevated: #141D1A;
+  --bg-obsidian-soft: #1C2723;
 
-  --ink-primary: #15171C;
-  --ink-secondary: #3B403A;
-  --ink-muted: #5C625B;
-  --ink-inverse: #F3F5EF;
+  /* Typography Ink */
+  --ink-1: #0E1412;
+  --ink-2: #434C48;
+  --ink-3: #75807A;
+  --ink-on-dark-1: #F7F6F2;
+  --ink-on-dark-2: #A6B2AC;
 
-  --hairline: #D2D6CC;
-  --hairline-strong: #AEB4A8;
+  /* Ultra-Rare Luxury-Clinical Accents */
+  --emerald: #0C4A3E;
+  --emerald-hover: #08392F;
+  --emerald-bright: #1B7A68;
+  --emerald-wash: #E7F2EE;
 
-  /* Ultra-rare mineral & medical-instrument semantic palette */
-  --skobeloff: #195E5E;
-  --skobeloff-soft: rgba(25, 94, 94, 0.10);
-  --glaucous: #436094;
-  --glaucous-soft: rgba(67, 96, 148, 0.11);
-  --heliotrope: #6E5B82;
-  --heliotrope-soft: rgba(110, 91, 130, 0.11);
-  --sarcoline: #DFB97D;
-  --sarcoline-soft: rgba(223, 185, 125, 0.24);
-  --falu: #8A332D;
-  --falu-soft: rgba(138, 51, 45, 0.11);
+  --terracotta: #C85A32;
+  --terracotta-wash: #FBEDE7;
 
-  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
-  --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ochre: #B87D24;
+  --ochre-wash: #FBF4E4;
 
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
+  --crimson: #B43832;
+  --crimson-wash: #FBECEB;
+
+  /* Soft organic dividers & ambient shadows (never boxy!) */
+  --line-soft: rgba(14, 20, 18, 0.08);
+  --line-med: rgba(14, 20, 18, 0.14);
+  --line-dark-soft: rgba(247, 246, 242, 0.10);
+
+  --shadow-sm: 0 2px 10px rgba(12, 18, 16, 0.04);
+  --shadow-md: 0 14px 36px -10px rgba(12, 18, 16, 0.08), 0 2px 8px rgba(12, 18, 16, 0.03);
+  --shadow-lg: 0 28px 70px -18px rgba(12, 18, 16, 0.18);
+
+  --font-display: "Cabinet Grotesk", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-body: "Satoshi", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-pill: 999px;
 }
 
 [data-theme="dark"] {
-  --surface-paper: #111317;
-  --surface-card: #181B21;
-  --surface-elevated: #20242C;
-  --surface-tint: #252A33;
-  --surface-rose: rgba(138, 51, 45, 0.16);
-  --grid-line: rgba(236, 239, 232, 0.045);
+  --bg-canvas: #0B100E;
+  --bg-subtle: #121A17;
+  --bg-card: #16201C;
+  --bg-obsidian: #070B09;
+  --bg-obsidian-elevated: #111916;
+  --bg-obsidian-soft: #1B2722;
 
-  --ink-primary: #E9ECE4;
-  --ink-secondary: #C3C8BE;
-  --ink-muted: #8E958B;
-  --ink-inverse: #111317;
+  --ink-1: #F4F3EE;
+  --ink-2: #B3BEB8;
+  --ink-3: #7A8780;
 
-  --hairline: #2B303A;
-  --hairline-strong: #3F4654;
+  --emerald: #279982;
+  --emerald-hover: #218571;
+  --emerald-bright: #37B89E;
+  --emerald-wash: rgba(39, 153, 130, 0.16);
 
-  --skobeloff: #2E8C8C;
-  --skobeloff-soft: rgba(46, 140, 140, 0.18);
-  --glaucous: #698AC4;
-  --glaucous-soft: rgba(105, 138, 196, 0.18);
-  --heliotrope: #9D88B3;
-  --heliotrope-soft: rgba(157, 136, 179, 0.18);
-  --sarcoline: #E2BE84;
-  --sarcoline-soft: rgba(226, 190, 132, 0.18);
-  --falu: #C95B53;
-  --falu-soft: rgba(201, 91, 83, 0.18);
+  --terracotta: #E0724A;
+  --terracotta-wash: rgba(224, 114, 74, 0.16);
+
+  --ochre: #DDA546;
+  --ochre-wash: rgba(221, 165, 70, 0.16);
+
+  --crimson: #E05C55;
+  --crimson-wash: rgba(224, 92, 85, 0.16);
+
+  --line-soft: rgba(244, 243, 238, 0.08);
+  --line-med: rgba(244, 243, 238, 0.15);
+
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 18px 42px -12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 30px 80px -16px rgba(0, 0, 0, 0.65);
 }
 
 *,
@@ -79,22 +99,19 @@ html {
 body {
   margin: 0;
   font-family: var(--font-body);
-  background-color: var(--surface-paper);
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 24px 24px;
-  color: var(--ink-primary);
+  background: var(--bg-canvas);
+  color: var(--ink-1);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
-  letter-spacing: -0.024em;
-  line-height: 1.15;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
   margin: 0;
-  font-weight: 500;
+  font-weight: 700;
 }
 
 code, pre, .mono {
@@ -111,46 +128,82 @@ button, input, select, textarea {
   font-family: var(--font-body);
 }
 
+/* Tactile Modern Pill & Soft-Rounded Buttons */
 .btn {
   min-height: 44px;
-  padding: 0 1.1rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--hairline-strong);
-  background: var(--surface-elevated);
-  color: var(--ink-primary);
-  font-size: 0.88rem;
+  padding: 0 1.25rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-med);
+  background: var(--bg-card);
+  color: var(--ink-1);
+  font-size: 0.9rem;
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
+  gap: 0.5rem;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              background-color 160ms ease,
+              box-shadow 160ms ease,
+              border-color 160ms ease;
 }
 
 .btn:hover {
-  border-color: var(--ink-primary);
+  border-color: var(--ink-1);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .btn-primary {
-  background: var(--skobeloff);
-  border-color: var(--skobeloff);
-  color: #F6F8F5;
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #FAF9F6;
+  box-shadow: 0 8px 20px -8px rgba(12, 74, 62, 0.55);
 }
 
 .btn-primary:hover {
-  filter: brightness(1.07);
-  border-color: var(--skobeloff);
+  background: var(--emerald-hover);
+  border-color: var(--emerald-hover);
+  color: #FFFFFF;
+}
+
+.btn-dark {
+  background: var(--ink-1);
+  border-color: var(--ink-1);
+  color: var(--bg-canvas);
+}
+
+.btn-dark:hover {
+  opacity: 0.92;
+  border-color: var(--ink-1);
+}
+
+.btn-terracotta {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  color: #FFFFFF;
 }
 
 .btn-danger {
-  background: var(--falu);
-  border-color: var(--falu);
-  color: #F9F5F4;
+  background: var(--crimson-wash);
+  border-color: transparent;
+  color: var(--crimson);
+}
+
+.btn-danger:hover {
+  background: var(--crimson);
+  color: #FFFFFF;
+  border-color: var(--crimson);
 }
 
 .btn-ghost {
@@ -159,52 +212,41 @@ button, input, select, textarea {
 }
 
 .btn-ghost:hover {
-  background: var(--surface-tint);
-  border-color: var(--hairline);
+  background: var(--bg-subtle);
+  border-color: transparent;
+  box-shadow: none;
 }
 
-.tag {
+.pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.22rem 0.58rem;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--hairline);
-  background: var(--surface-card);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.01em;
-  color: var(--ink-secondary);
+  gap: 0.4rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: var(--r-pill);
+  font-size: 0.76rem;
+  font-weight: 500;
+  background: var(--bg-subtle);
+  color: var(--ink-2);
 }
 
-.tag-skobeloff {
-  background: var(--skobeloff-soft);
-  border-color: var(--skobeloff);
-  color: var(--skobeloff);
+.pill-emerald {
+  background: var(--emerald-wash);
+  color: var(--emerald);
 }
 
-.tag-glaucous {
-  background: var(--glaucous-soft);
-  border-color: var(--glaucous);
-  color: var(--glaucous);
+.pill-terracotta {
+  background: var(--terracotta-wash);
+  color: var(--terracotta);
 }
 
-.tag-sarcoline {
-  background: var(--sarcoline-soft);
-  border-color: var(--sarcoline);
-  color: var(--ink-primary);
+.pill-ochre {
+  background: var(--ochre-wash);
+  color: var(--ochre);
 }
 
-.tag-falu {
-  background: var(--falu-soft);
-  border-color: var(--falu);
-  color: var(--falu);
-}
-
-.tag-heliotrope {
-  background: var(--heliotrope-soft);
-  border-color: var(--heliotrope);
-  color: var(--heliotrope);
+.pill-crimson {
+  background: var(--crimson-wash);
+  color: var(--crimson);
 }
 
 .hidden {

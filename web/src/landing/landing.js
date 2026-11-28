@@ -1,117 +1,144 @@
 /**
- * UI 1 — Interactive Flagship Landing Page Controller (`web/src/landing/landing.js`).
- * Drives the Live Kymograph Specimen, Medicare (CMS 8-Min) vs Commercial (AMA Midpoint)
- * Divergence Workbench, and Daylight / Obsidian theme switcher.
+ * UI 1 — Luxury-Clinical Landing Page Controller (`web/src/landing/landing.js`).
+ * Drives the 60fps HTML5 Canvas acoustic waveform, interactive clinical encounter preview,
+ * Medicare vs Commercial divergence studio, and light/dark theme toggle.
  */
 
 const SCENARIOS = {
   knee: {
-    clock: "38:00.0",
-    holdStatus: "SETTLED • 1.24s",
+    clock: "38:04",
+    status: "16 kHz Auscultation Active",
+    energy: 0.72,
     lines: [
+      { role: "Clinician", html: "How has your knee been feeling going down stairs this week?" },
       {
-        role: "CLINICIAN",
-        html: "How has your knee been feeling going down stairs this week?",
-      },
-      {
-        role: "PATIENT",
-        html: 'My <span class="span-affirmed">right knee aches going down stairs</span> after work.',
+        role: "Patient",
+        html: 'My <span class="hl-accept">right knee aches going down stairs</span> after standing all morning.',
       },
     ],
     code: "M25.561",
     label: "Pain in right knee",
-    badge: "RIGHT • 91% CALIBRATED",
-    badgeClass: "tag-skobeloff",
-    quote: '"right knee aches going down stairs"',
-    metaLeft: "SAPBERT + PGVECTOR HNSW + RRF + INT8 RERANK",
-    metaRight: "0 TRIGGER WORDS USED",
+    sub: "Verified via hybrid vector + lexical fusion • 1.24s",
+    chip: "91% Calibrated",
+    chipClass: "",
   },
   urdu: {
-    clock: "14:22.4",
-    holdStatus: "CONTRASTIVE SPLIT • 1.18s",
+    clock: "14:22",
+    status: "Clause-Aware Bilingual Guard",
+    energy: 0.9,
     lines: [
+      { role: "Clinician", html: "Any numbness or tingling down your leg?" },
       {
-        role: "CLINICIAN",
-        html: "Any numbness or tingling down your leg?",
-      },
-      {
-        role: "PATIENT",
-        html: '<span class="span-denied">Nahi, no numbness</span>, bas <span class="span-affirmed">right ghutna dard</span>.',
+        role: "Patient",
+        html: '<span class="hl-deny">Nahi, no numbness</span>, bas <span class="hl-accept">right ghutna dard</span>.',
       },
     ],
     code: "M25.561",
     label: "Pain in right knee",
-    badge: "R20.2 SUPPRESSED • NEGATED",
-    badgeClass: "tag-sarcoline",
-    quote: '"bas right ghutna dard" (contrastive marker: bas)',
-    metaLeft: "PENDING QUESTIONS + CLAUSE-AWARE CONTEXT",
-    metaRight: "ROMAN-URDU HOMOPHONE GUARD",
+    sub: 'Negated "numbness" suppressed • Contrastive clause "bas" preserved',
+    chip: "Denial Blocked",
+    chipClass: "amber",
   },
   correction: {
-    clock: "21:08.8",
-    holdStatus: "MORPHED IN HOLD • 1.38s",
+    clock: "21:08",
+    status: "800ms Stability Hold Settled",
+    energy: 0.84,
     lines: [
       {
-        role: "PATIENT",
-        html: 'My <span class="span-denied">left shoulder</span>—sorry, I mean my <span class="span-affirmed">right shoulder pinches overhead</span>.',
+        role: "Patient",
+        html: 'My <span class="hl-deny">left shoulder</span>—sorry, I mean my <span class="hl-accept">right shoulder pinches overhead</span>.',
       },
     ],
     code: "M25.511",
     label: "Pain in right shoulder",
-    badge: "M25.512 → M25.511 MORPHED",
-    badgeClass: "tag-glaucous",
-    quote: '"right shoulder pinches overhead"',
-    metaLeft: "CANCELLED M25.512 IN O(1) BEFORE DISPLAY",
-    metaRight: "0 SCREEN RETRACTIONS",
+    sub: "Cancelled M25.512 inside 800ms min-heap before display",
+    chip: "Left → Right",
+    chipClass: "amber",
   },
 };
 
+let waveEnergy = 0.72;
+let targetWaveEnergy = 0.72;
+
+function startWaveformAnimation() {
+  const canvas = document.getElementById("heroWaveformCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let phase = 0;
+  function draw() {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    waveEnergy += (targetWaveEnergy - waveEnergy) * 0.06;
+    phase += 0.045;
+
+    const bars = 46;
+    const gap = w / bars;
+    const mid = h / 2;
+
+    for (let i = 0; i < bars; i++) {
+      const norm = i / bars;
+      const envelope = Math.sin(norm * Math.PI);
+      const wave1 = Math.sin(phase + i * 0.34);
+      const wave2 = Math.cos(phase * 1.4 - i * 0.21);
+      const amp = Math.max(0.14, Math.abs(wave1 * 0.6 + wave2 * 0.4) * envelope * waveEnergy);
+      const barH = Math.max(6, amp * (h - 14));
+      const x = i * gap + gap * 0.25;
+      const barW = Math.max(3, gap * 0.48);
+
+      ctx.fillStyle =
+        i > bars * 0.62 && i < bars * 0.8
+          ? "rgba(224, 114, 74, 0.92)"
+          : "rgba(124, 224, 195, 0.82)";
+
+      ctx.beginPath();
+      ctx.roundRect(x, mid - barH / 2, barW, barH, 99);
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+
 function renderScenario(key) {
   const s = SCENARIOS[key] || SCENARIOS.knee;
-  const clockEl = document.getElementById("specClock");
-  const holdEl = document.getElementById("specHoldStatus");
-  const barEl = document.getElementById("specHoldBar");
-  const dlgEl = document.getElementById("specDialogue");
-  const cardEl = document.getElementById("specCard");
+  targetWaveEnergy = s.energy;
 
-  if (clockEl) clockEl.textContent = s.clock;
-  if (holdEl) holdEl.textContent = s.holdStatus;
-  if (barEl) {
-    barEl.style.width = "18%";
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        barEl.style.width = "100%";
-      });
-    });
-  }
+  const clk = document.getElementById("stageClock");
+  const st = document.getElementById("stageStatusText");
+  const tx = document.getElementById("stageTranscript");
+  const card = document.getElementById("stageResultCard");
 
-  if (dlgEl) {
-    dlgEl.innerHTML = s.lines
+  if (clk) clk.textContent = s.clock;
+  if (st) st.textContent = s.status;
+  if (tx) {
+    tx.innerHTML = s.lines
       .map(
         (l) => `
-      <div class="dialogue-line">
-        <span class="speaker-label">${l.role}</span>
-        <span>${l.html}</span>
+      <div class="stage-utt">
+        <span class="stage-utt-role">${l.role}</span>
+        ${l.html}
       </div>`,
       )
       .join("");
   }
-
-  if (cardEl) {
-    cardEl.innerHTML = `
-      <div class="specimen-card-head">
-        <div>
-          <span class="specimen-code">${s.code}</span>
-          <strong style="margin-left:0.45rem;font-size:0.92rem;">${s.label}</strong>
-        </div>
-        <span class="tag ${s.badgeClass}">${s.badge}</span>
+  if (card) {
+    card.style.opacity = "0.55";
+    card.style.transform = "translateY(4px)";
+    card.innerHTML = `
+      <div>
+        <div><span class="stage-result-code">${s.code}</span><strong>${s.label}</strong></div>
+        <div class="stage-result-sub">${s.sub}</div>
       </div>
-      <div class="specimen-quote">Evidence span: ${s.quote}</div>
-      <div class="specimen-footer-meta">
-        <span>${s.metaLeft}</span>
-        <span>${s.metaRight}</span>
-      </div>
+      <span class="stage-status-chip ${s.chipClass}">${s.chip}</span>
     `;
+    requestAnimationFrame(() => {
+      card.style.opacity = "1";
+      card.style.transform = "translateY(0)";
+    });
   }
 }
 
@@ -120,7 +147,7 @@ function unitsForMinutes(m) {
   return Math.floor(m / 15) + (m % 15 >= 8 ? 1 : 0);
 }
 
-function updateBillingWorkbench() {
+function updateBillingStudio() {
   const m1 = Number(document.getElementById("range97110")?.value || 0);
   const m2 = Number(document.getElementById("range97140")?.value || 0);
   const m3 = Number(document.getElementById("range97116")?.value || 0);
@@ -128,19 +155,19 @@ function updateBillingWorkbench() {
   const v1 = document.getElementById("val97110");
   const v2 = document.getElementById("val97140");
   const v3 = document.getElementById("val97116");
-  if (v1) v1.textContent = `${m1}m`;
-  if (v2) v2.textContent = `${m2}m`;
-  if (v3) v3.textContent = `${m3}m`;
+  if (v1) v1.textContent = `${m1} min`;
+  if (v2) v2.textContent = `${m2} min`;
+  if (v3) v3.textContent = `${m3} min`;
 
   const entries = [
-    { cpt: "97110", min: m1 },
-    { cpt: "97140", min: m2 },
-    { cpt: "97116", min: m3 },
+    { cpt: "97110", name: "Therapeutic Exercise", min: m1 },
+    { cpt: "97140", name: "Manual Therapy", min: m2 },
+    { cpt: "97116", name: "Gait Training", min: m3 },
   ].filter((e) => e.min > 0);
 
   const totalMin = entries.reduce((acc, e) => acc + e.min, 0);
 
-  // CMS 8-Minute Total-Time Rule
+  // CMS 8-Minute Rule
   const cmsTotalUnits = unitsForMinutes(totalMin);
   const cmsUnits = {};
   let allocated = 0;
@@ -156,7 +183,7 @@ function updateBillingWorkbench() {
     cmsUnits[item.cpt] = (cmsUnits[item.cpt] || 0) + 1;
   }
 
-  // AMA Per-Code Midpoint Rule
+  // AMA Midpoint Rule
   const amaUnits = {};
   let amaTotalUnits = 0;
   for (const e of entries) {
@@ -165,40 +192,36 @@ function updateBillingWorkbench() {
     amaTotalUnits += u;
   }
 
-  const cmsTotMinEl = document.getElementById("cmsTotalMin");
-  const cmsBigEl = document.getElementById("cmsUnitsBig");
-  const amaBigEl = document.getElementById("amaUnitsBig");
-  const cmsBody = document.getElementById("cmsTableBody");
-  const amaBody = document.getElementById("amaTableBody");
+  const cmsTotEl = document.getElementById("cmsTotalMin");
+  const cmsBig = document.getElementById("cmsUnitsBig");
+  const amaBig = document.getElementById("amaUnitsBig");
+  const cmsList = document.getElementById("cmsBreakdown");
+  const amaList = document.getElementById("amaBreakdown");
 
-  if (cmsTotMinEl) cmsTotMinEl.textContent = `${totalMin}m total`;
-  if (cmsBigEl) cmsBigEl.textContent = `${cmsTotalUnits} unit${cmsTotalUnits === 1 ? "" : "s"}`;
-  if (amaBigEl) amaBigEl.textContent = `${amaTotalUnits} unit${amaTotalUnits === 1 ? "" : "s"}`;
+  if (cmsTotEl) cmsTotEl.textContent = `${totalMin}m total`;
+  if (cmsBig) cmsBig.textContent = `${cmsTotalUnits} unit${cmsTotalUnits === 1 ? "" : "s"}`;
+  if (amaBig) amaBig.textContent = `${amaTotalUnits} unit${amaTotalUnits === 1 ? "" : "s"}`;
 
-  if (cmsBody) {
-    cmsBody.innerHTML = entries
+  if (cmsList) {
+    cmsList.innerHTML = entries
       .map(
         (e) => `
-      <tr>
-        <td><strong>${e.cpt}</strong></td>
-        <td>${e.min}m</td>
-        <td>${e.min % 15}m</td>
-        <td><strong>${cmsUnits[e.cpt] || 0}</strong></td>
-      </tr>`,
+      <div class="payer-line">
+        <span><strong class="mono">${e.cpt}</strong> &middot; ${e.min}m</span>
+        <strong class="mono">${cmsUnits[e.cpt] || 0}u</strong>
+      </div>`,
       )
       .join("");
   }
 
-  if (amaBody) {
-    amaBody.innerHTML = entries
+  if (amaList) {
+    amaList.innerHTML = entries
       .map(
         (e) => `
-      <tr>
-        <td><strong>${e.cpt}</strong></td>
-        <td>${e.min}m</td>
-        <td>${e.min >= 8 ? "YES" : "NO (<8m)"}</td>
-        <td><strong>${amaUnits[e.cpt] || 0}</strong></td>
-      </tr>`,
+      <div class="payer-line">
+        <span><strong class="mono">${e.cpt}</strong> &middot; ${e.min}m</span>
+        <strong class="mono">${amaUnits[e.cpt] || 0}u</strong>
+      </div>`,
       )
       .join("");
   }
@@ -211,43 +234,48 @@ function initThemeToggle() {
   if (saved === "dark" || saved === "light") {
     root.setAttribute("data-theme", saved);
   }
-  const syncLabel = () => {
-    if (!btn) return;
-    btn.textContent = root.getAttribute("data-theme") === "dark" ? "Daylight Linen" : "Obsidian Mode";
+  const sync = () => {
+    if (btn) btn.textContent = root.getAttribute("data-theme") === "dark" ? "Light" : "Dark";
   };
-  syncLabel();
+  sync();
   btn?.addEventListener("click", () => {
     const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
     root.setAttribute("data-theme", next);
     localStorage.setItem("anamnesis-theme", next);
-    syncLabel();
+    sync();
   });
 }
 
-document.querySelectorAll(".spec-tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".spec-tab").forEach((t) => t.classList.remove("active"));
-    tab.classList.add("active");
-    renderScenario(tab.getAttribute("data-scenario") || "knee");
+document.querySelectorAll(".scenario-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll(".scenario-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    renderScenario(pill.getAttribute("data-scenario") || "knee");
   });
 });
 
 ["range97110", "range97140", "range97116"].forEach((id) => {
-  document.getElementById(id)?.addEventListener("input", updateBillingWorkbench);
+  document.getElementById(id)?.addEventListener("input", () => {
+    document.querySelectorAll(".preset-chip").forEach((c) => c.classList.remove("active"));
+    updateBillingStudio();
+  });
 });
 
-document.querySelectorAll(".preset-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
+document.querySelectorAll(".preset-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".preset-chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
     const r1 = document.getElementById("range97110");
     const r2 = document.getElementById("range97140");
     const r3 = document.getElementById("range97116");
-    if (r1) r1.value = btn.getAttribute("data-m1") || "0";
-    if (r2) r2.value = btn.getAttribute("data-m2") || "0";
-    if (r3) r3.value = btn.getAttribute("data-m3") || "0";
-    updateBillingWorkbench();
+    if (r1) r1.value = chip.getAttribute("data-m1") || "0";
+    if (r2) r2.value = chip.getAttribute("data-m2") || "0";
+    if (r3) r3.value = chip.getAttribute("data-m3") || "0";
+    updateBillingStudio();
   });
 });
 
 initThemeToggle();
 renderScenario("knee");
-updateBillingWorkbench();
+updateBillingStudio();
+startWaveformAnimation();

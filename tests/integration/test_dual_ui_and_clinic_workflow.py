@@ -42,11 +42,11 @@ async def test_dual_ui_assets_and_end_to_end_authenticated_clinical_app_flow() -
                 # 1. Verify UI 1 (Landing Page /) & UI 2 (Clinical App /app) + design assets
                 landing_res = await client.get("/")
                 assert landing_res.status_code == 200
-                assert "Clinical auscultation, deterministic coding" in landing_res.text
+                assert "Listen to the patient." in landing_res.text
 
                 app_res = await client.get("/app")
                 assert app_res.status_code == 200
-                assert "Anamnesis Clinical Operating System" in app_res.text
+                assert "Quiet intelligence at the treatment table." in app_res.text
 
                 for asset in (
                     "/web/src/styles/tokens.css",

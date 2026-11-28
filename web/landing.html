@@ -3,403 +3,324 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Anamnesis — Clinical Auscultation, Deterministic Coding &amp; Chronometric Billing</title>
+  <title>Anamnesis — Clinical Auscultation &amp; Chronometric Therapy Billing</title>
   <link rel="stylesheet" href="/web/src/styles/tokens.css" />
   <link rel="stylesheet" href="/web/src/styles/landing.css" />
 </head>
 <body>
-  <header class="site-nav">
-    <div class="nav-inner">
-      <a href="/" class="brand-mark">
-        <span class="brand-glyph">An</span>
-        <span>
-          <span class="brand-name">Anamnesis</span>
-          <span class="brand-sub">CLINICAL INSTRUMENT v2.0</span>
-        </span>
+  <div class="floating-nav-wrap">
+    <header class="floating-nav">
+      <a href="/" class="brand-lockup">
+        <span class="brand-dot"></span>
+        <span>Anamnesis</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary">
-        <a href="#billing-engine">Billing Engine</a>
-        <a href="#architecture">Pipeline</a>
-        <a href="#benchmark">Evaluation</a>
-        <a href="#security">Cryptography</a>
+        <a href="#product">How it works</a>
+        <a href="#billing">Billing engine</a>
+        <a href="#security">Security</a>
       </nav>
 
-      <div class="nav-actions">
-        <button type="button" class="btn btn-ghost" id="themeToggleBtn">Obsidian Mode</button>
-        <a href="/app" class="btn btn-primary">Open Clinical App &rarr;</a>
+      <div class="nav-right">
+        <button type="button" class="btn btn-ghost" id="themeToggleBtn">Dark</button>
+        <a href="/app" class="btn btn-dark">Launch App &rarr;</a>
       </div>
-    </div>
-  </header>
+    </header>
+  </div>
 
   <main>
-    <!-- HERO -->
-    <section class="hero-section">
-      <div class="container hero-grid">
+    <!-- CINEMATIC SPLIT HERO -->
+    <section class="hero">
+      <div class="wrap hero-layout">
         <div>
-          <div class="eyebrow-row">
-            <span class="tag tag-skobeloff">OUTPATIENT PT / OT / SLP</span>
-            <span class="tag">16 kHz FIR ANTI-ALIASED</span>
-            <span class="tag">ZERO LIVE LLM HALLUCINATIONS</span>
+          <div class="hero-kicker">
+            <span class="pulse-dot"></span>
+            <span>Ambient Clinical Coding for PT, OT &amp; SLP</span>
           </div>
-          <h1 class="hero-title">
-            Clinical auscultation, deterministic coding, and chronometric billing—built for the treatment table.
+
+          <h1 class="hero-headline">
+            Listen to the patient. <em>We handle the codes and the clock.</em>
           </h1>
-          <p class="hero-lead">
-            During hands-on therapy, a clinician&rsquo;s eyes belong on the patient. Anamnesis captures
-            diarized dialogue at 16 kHz, resolves conversational negations and English/Urdu code-switching
-            across turns, pins ICD-10-CM evidence in under 1.5 seconds, enforces non-overlapping therapy
-            minutes, and seals tamper-evident claims under Medicare and commercial rules.
+
+          <p class="hero-sub">
+            Anamnesis captures natural bedside conversation at 16 kHz, resolves denials and bilingual speech
+            across turns, pins verifiable ICD-10 evidence in under 1.5 seconds, and computes exact Medicare
+            and commercial therapy units with zero live hallucinations.
           </p>
-          <div class="hero-cta-row">
-            <a href="/app" class="btn btn-primary">Enter Clinic Workspace &rarr;</a>
-            <a href="#billing-engine" class="btn">Inspect CMS vs. AMA Math</a>
+
+          <div class="hero-buttons">
+            <a href="/app" class="btn btn-primary">Open Clinical App &rarr;</a>
+            <a href="#billing" class="btn">Explore Billing Math</a>
           </div>
-          <p class="hero-footnote">
-            Compliance by design: live previews display confirmed active minutes and earned units only—never
-            upcoding countdowns or prompts to extend care.
-          </p>
+
+          <div class="hero-trust">
+            <span>Zero-PHI HMAC Redaction</span>
+            <span>&bull;</span>
+            <span>CMS 8-Minute &amp; AMA Midpoint</span>
+            <span>&bull;</span>
+            <span>SHA-256 Sealed Claims</span>
+          </div>
         </div>
 
-        <!-- LIVE INTERACTIVE KYMOGRAPH INSTRUMENT -->
-        <div class="specimen-frame" aria-label="Live Clinical Instrument Specimen">
-          <div class="specimen-topbar">
-            <span class="mono" style="font-size:0.75rem;">KYMOGRAPH MONITOR • SHARD 04 • FENCE #19</span>
-            <span class="specimen-clock" id="specClock">38:00.0</span>
-          </div>
-          <div class="specimen-tabs" role="tablist">
-            <button type="button" class="spec-tab active" data-scenario="knee">
-              01. Colloquial Knee Pain
-            </button>
-            <button type="button" class="spec-tab" data-scenario="urdu">
-              02. Bilingual Denial
-            </button>
-            <button type="button" class="spec-tab" data-scenario="correction">
-              03. Laterality Morph
-            </button>
-          </div>
-          <div class="specimen-body">
-            <div class="kymo-mini-bar" aria-label="Non-overlapping timed services ribbon">
-              <div class="kymo-slice c97110" style="width:32%;">97110 • 12m</div>
-              <div class="kymo-slice cpause" style="width:10%;">PAUSE 2m</div>
-              <div class="kymo-slice c97110" style="width:38%;">97110 • 18m</div>
-              <div class="kymo-slice c97140" style="width:20%;">97140 • 8m</div>
+        <!-- LIVE ANIMATED OBSIDIAN ENCOUNTER STAGE -->
+        <div class="encounter-stage" aria-label="Live Encounter Preview">
+          <div class="stage-header">
+            <div class="stage-live-badge">
+              <span class="pulse-dot"></span>
+              <span id="stageStatusText">16 kHz Auscultation Active</span>
             </div>
-
-            <div class="dialogue-box" id="specDialogue"></div>
-
-            <div>
-              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-muted);margin-bottom:4px;">
-                <span>NON-BLOCKING 800ms STABILITY HOLD (O(1) MIN-HEAP)</span>
-                <span id="specHoldStatus">SETTLED • 1.24s</span>
-              </div>
-              <div class="stability-meter"><div class="stability-fill" id="specHoldBar"></div></div>
-            </div>
-
-            <div class="specimen-card" id="specCard"></div>
+            <div class="stage-timer" id="stageClock">38:04</div>
           </div>
+
+          <div class="waveform-shell">
+            <canvas id="heroWaveformCanvas" width="520" height="68"></canvas>
+          </div>
+
+          <div class="scenario-pills" role="tablist">
+            <button type="button" class="scenario-pill active" data-scenario="knee">Colloquial speech</button>
+            <button type="button" class="scenario-pill" data-scenario="urdu">Bilingual denial</button>
+            <button type="button" class="scenario-pill" data-scenario="correction">Mid-breath correction</button>
+          </div>
+
+          <div class="stage-transcript" id="stageTranscript"></div>
+          <div class="stage-result-card" id="stageResultCard"></div>
         </div>
       </div>
     </section>
 
-    <!-- TELEMETRY BAND -->
-    <section class="telemetry-band">
-      <div class="container telemetry-grid">
-        <div class="telemetry-cell">
-          <span class="telemetry-num">1.42s</span>
-          <div class="telemetry-title">End-of-Sentence to Card (p95)</div>
-          <p class="telemetry-desc">Includes 300ms ASR endpointing, hybrid retrieval, INT8 cross-encoder rerank, and 800ms stability hold.</p>
+    <!-- PURE EDITORIAL METRICS (NO BOXES) -->
+    <section class="editorial-metrics">
+      <div class="wrap metrics-row">
+        <div class="metric-item">
+          <strong>1.42s</strong>
+          <span>p95 end-of-sentence to clinician card, including our 800ms stability hold.</span>
         </div>
-        <div class="telemetry-cell">
-          <span class="telemetry-num">0.00%</span>
-          <div class="telemetry-title">Ungrounded Codes Emitted</div>
-          <p class="telemetry-desc">Offline post-visit LLM audit is sealed inside a 4-Wall Hallucination Cage requiring verbatim spans.</p>
+        <div class="metric-item">
+          <strong>0.00%</strong>
+          <span>Ungrounded codes permitted through the 4-Wall post-visit Hallucination Cage.</span>
         </div>
-        <div class="telemetry-cell">
-          <span class="telemetry-num">10,000</span>
-          <div class="telemetry-title">Hypothesis Fuzz Timelines</div>
-          <p class="telemetry-desc">Exact millisecond pause set-subtraction and CMS/AMA unit invariants proven across randomized visits.</p>
+        <div class="metric-item">
+          <strong>0.951</strong>
+          <span>Clinical context macro-F1 across denials, family history, and English/Urdu speech.</span>
         </div>
-        <div class="telemetry-cell">
-          <span class="telemetry-num">4.9 GB</span>
-          <div class="telemetry-title">Full Stack CPU-Only Footprint</div>
-          <p class="telemetry-desc">Runs Gateway, API, 2 INT8 NLP workers, pgvector Postgres, and Redis on a single 8 GB VM with no GPU.</p>
+        <div class="metric-item">
+          <strong>10,000+</strong>
+          <span>Randomized visit timelines mathematically verified against CMS and AMA rules.</span>
         </div>
       </div>
     </section>
 
-    <!-- INTERACTIVE CMS vs AMA DIVERGENCE WORKBENCH -->
-    <section class="section-block" id="billing-engine">
-      <div class="container">
-        <div class="section-header">
-          <span class="tag tag-glaucous">CHRONOMETRIC BILLING ENGINE</span>
-          <h2>Exact Medicare (CMS 8-Minute) vs. Commercial (AMA Midpoint) divergence—computed live.</h2>
+    <!-- ASYMMETRIC BENTO PRODUCT STORY -->
+    <section class="section-space" id="product">
+      <div class="wrap">
+        <div class="section-intro">
+          <span class="pill pill-emerald">Clinical Intelligence Without Noise</span>
+          <h2>Engineered for real conversation, not scripted keywords.</h2>
           <p>
-            The same 40 minutes of therapy legally produces 3 billable units under Medicare Part B and 2 units under
-            a commercial AMA contract. Adjust net active minutes below or load canonical audit cases to inspect the allocation.
+            Patients rarely speak in ICD-10 terminology. They change sides mid-sentence, mix English and Urdu,
+            and answer two questions at once. Anamnesis resolves dialogue cleanly before a card ever touches the screen.
           </p>
         </div>
 
-        <div class="billing-workbench">
+        <div class="bento-grid">
+          <article class="bento-tile obsidian">
+            <div>
+              <span class="pill" style="background:rgba(255,255,255,0.08);color:#8CE3CA;margin-bottom:1rem;">Zero-Loss Audio Pipeline</span>
+              <h3>Survives mid-sentence drops without losing a syllable.</h3>
+              <p>
+                A 31-tap anti-aliased AudioWorklet filters high-frequency noise before 16 kHz framing.
+                A 10-second circular ring buffer automatically replays buffered audio if upstream speech sockets reconnect.
+              </p>
+            </div>
+            <div class="bento-visual-bar">
+              <span class="flow-chip" style="background:#1A2722;color:#E7F2EE;">48 kHz Mic</span>
+              <span style="color:#6D7D75;">&rarr;</span>
+              <span class="flow-chip" style="background:#1A2722;color:#E7F2EE;">31-Tap FIR</span>
+              <span style="color:#6D7D75;">&rarr;</span>
+              <span class="flow-chip" style="background:#1A2722;color:#E7C389;">10s Ring Replay</span>
+              <span style="color:#6D7D75;">&rarr;</span>
+              <span class="flow-chip emerald">0 Lost Words</span>
+            </div>
+          </article>
+
+          <article class="bento-tile sage">
+            <div>
+              <span class="pill pill-emerald" style="background:#FFFFFF;margin-bottom:1rem;">Clause-Aware Dialogue</span>
+              <h3>Understands &ldquo;Nahi, bas right knee dard.&rdquo;</h3>
+              <p>
+                Contrastive clause splitting resolves negated screening questions across turns so denied symptoms
+                never trigger false cards, while affirmed pain maps directly to the exact laterality code.
+              </p>
+            </div>
+            <div class="bento-visual-bar">
+              <span class="flow-chip struck">Numbness (Denied)</span>
+              <span class="flow-chip emerald">M25.561 &bull; Right Knee</span>
+            </div>
+          </article>
+
+          <article class="bento-tile alabaster">
+            <div>
+              <span class="pill pill-terracotta" style="margin-bottom:1rem;">800ms Stability Hold</span>
+              <h3>Absorbs self-corrections before the screen flickers.</h3>
+              <p>
+                A non-blocking min-heap holds candidate cards for 800 milliseconds so phrases like
+                &ldquo;left shoulder—sorry, right shoulder&rdquo; morph cleanly in place—cutting retractions to 0.08 per visit.
+              </p>
+            </div>
+            <div class="bento-visual-bar">
+              <span class="flow-chip struck">M25.512 Left</span>
+              <span style="color:var(--terracotta);font-weight:700;">&rarr;</span>
+              <span class="flow-chip emerald">M25.511 Right</span>
+            </div>
+          </article>
+
+          <article class="bento-tile stone">
+            <div>
+              <span class="pill pill-ochre" style="margin-bottom:1rem;">4-Wall Hallucination Cage</span>
+              <h3>Post-visit audit locked to verbatim quotes.</h3>
+              <p>
+                Generative review never touches the live path. Offline audits may only choose from retrieved session
+                candidates and must cite exact contiguous, non-negated transcript spans.
+              </p>
+            </div>
+            <div class="bento-visual-bar">
+              <span class="flow-chip">Closed Pool</span>
+              <span class="flow-chip">Verbatim Span</span>
+              <span class="flow-chip emerald">0% Fabricated</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE BILLING STUDIO -->
+    <section class="section-space" id="billing" style="padding-top:1rem;">
+      <div class="wrap">
+        <div class="section-intro">
+          <span class="pill pill-terracotta">Chronometric Billing Engine</span>
+          <h2>Medicare vs. commercial unit rules, computed with zero guesswork.</h2>
+          <p>
+            Exact millisecond pause subtraction and database-enforced non-overlapping timers eliminate double billing
+            while accurately allocating every earned 15-minute unit—with zero upcoding nudges.
+          </p>
+        </div>
+
+        <div class="billing-studio">
+          <div class="studio-top">
+            <div>
+              <h3 style="font-size:1.25rem;margin-bottom:0.2rem;">Interactive Rule Divergence</h3>
+              <span style="font-size:0.86rem;color:var(--ink-2);">Slide net active minutes or test canonical clinic cases.</span>
+            </div>
+            <div class="preset-strip">
+              <button type="button" class="preset-chip active" data-m1="30" data-m2="6" data-m3="4">40m Split (3 vs 2)</button>
+              <button type="button" class="preset-chip" data-m1="10" data-m2="10" data-m3="10">30m Tie (2 vs 3)</button>
+              <button type="button" class="preset-chip" data-m1="15" data-m2="8" data-m3="5">28m Standard (2 vs 2)</button>
+            </div>
+          </div>
+
+          <div class="studio-grid">
+            <div class="slider-stack">
+              <div>
+                <div class="slider-item-head">
+                  <span>Therapeutic Exercise <span class="mono" style="color:var(--ink-3);margin-left:4px;">97110</span></span>
+                  <strong id="val97110">30 min</strong>
+                </div>
+                <input type="range" class="modern-range" id="range97110" min="0" max="60" value="30" />
+              </div>
+              <div>
+                <div class="slider-item-head">
+                  <span>Manual Therapy <span class="mono" style="color:var(--ink-3);margin-left:4px;">97140</span></span>
+                  <strong id="val97140">6 min</strong>
+                </div>
+                <input type="range" class="modern-range" id="range97140" min="0" max="60" value="6" />
+              </div>
+              <div>
+                <div class="slider-item-head">
+                  <span>Gait Training <span class="mono" style="color:var(--ink-3);margin-left:4px;">97116</span></span>
+                  <strong id="val97116">4 min</strong>
+                </div>
+                <input type="range" class="modern-range" id="range97116" min="0" max="60" value="4" />
+              </div>
+            </div>
+
+            <div class="payer-compare">
+              <div class="payer-panel medicare">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:0.78rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;opacity:0.85;">Medicare CMS 8-Min</span>
+                  <span class="mono" style="font-size:0.78rem;opacity:0.9;" id="cmsTotalMin">40m total</span>
+                </div>
+                <div class="payer-big-num" id="cmsUnitsBig">3 units</div>
+                <div class="payer-breakdown" id="cmsBreakdown"></div>
+              </div>
+
+              <div class="payer-panel commercial">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:0.78rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-2);">Commercial AMA</span>
+                  <span class="mono" style="font-size:0.78rem;color:var(--ink-3);">Per-code isolated</span>
+                </div>
+                <div class="payer-big-num" id="amaUnitsBig">2 units</div>
+                <div class="payer-breakdown" id="amaBreakdown"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECURITY & COMPLIANCE -->
+    <section class="section-space" id="security" style="padding-top:1rem;">
+      <div class="wrap">
+        <div class="section-intro">
+          <span class="pill">Healthcare-Grade Security</span>
+          <h2>Privacy enforced by cryptography and database privileges.</h2>
+        </div>
+
+        <div class="security-strip">
+          <div class="sec-feature">
+            <span class="pill pill-emerald">AES-256-GCM + AAD</span>
+            <h3>Per-visit envelope encryption</h3>
+            <p>Every visit mints a unique 256-bit data key bound to segment identity so cross-patient ciphertext swaps fail cryptographically, and master keys rotate with zero downtime.</p>
+          </div>
+          <div class="sec-feature">
+            <span class="pill pill-terracotta">Zero-PHI Redaction</span>
+            <h3>Consistent HMAC pseudonyms</h3>
+            <p>Names, phone numbers, and IDs become deterministic placeholders before touching Redis Streams, application logs, or post-visit review jobs.</p>
+          </div>
+          <div class="sec-feature">
+            <span class="pill pill-ochre">SHA-256 Claim Capsule</span>
+            <h3>Offline audit verification</h3>
+            <p>Finalized claims freeze into immutable versions sealed with a SHA-256 digest that any auditor can mathematically verify offline years later.</p>
+          </div>
+        </div>
+
+        <div class="closing-obsidian">
           <div>
-            <div class="preset-row">
-              <button type="button" class="btn preset-btn" data-m1="30" data-m2="6" data-m3="4">
-                Case A: 30m + 6m + 4m (40m)
-              </button>
-              <button type="button" class="btn preset-btn" data-m1="10" data-m2="10" data-m3="10">
-                Case B: 10m + 10m + 10m (30m Tie)
-              </button>
-              <button type="button" class="btn preset-btn" data-m1="15" data-m2="8" data-m3="5">
-                Case C: 15m + 8m + 5m (28m)
-              </button>
-            </div>
-
-            <div class="slider-group">
-              <label class="slider-row">
-                <span><strong class="mono">97110</strong> Therapeutic Exercise</span>
-                <input type="range" id="range97110" min="0" max="60" value="30" />
-                <span class="mono" id="val97110">30m</span>
-              </label>
-              <label class="slider-row">
-                <span><strong class="mono">97140</strong> Manual Therapy</span>
-                <input type="range" id="range97140" min="0" max="60" value="6" />
-                <span class="mono" id="val97140">6m</span>
-              </label>
-              <label class="slider-row">
-                <span><strong class="mono">97116</strong> Gait Training</span>
-                <input type="range" id="range97116" min="0" max="60" value="4" />
-                <span class="mono" id="val97116">4m</span>
-              </label>
-            </div>
-
-            <p style="margin-top:1.25rem;font-size:0.82rem;color:var(--ink-muted);">
-              Interval safety: PostgreSQL <span class="mono">EXCLUDE USING gist (session_id WITH =, int8range(start_ms, end_ms) WITH &amp;&amp;)</span>
-              physically prevents overlapping one-on-one timed segments at the database engine layer.
+            <h2>Step into the live clinical workspace.</h2>
+            <p>
+              Schedule a patient encounter, record consent, test live bilingual dialogue and non-overlapping therapy timers,
+              and freeze an audit-ready SHA-256 claim capsule directly against the live backend.
             </p>
           </div>
-
-          <div class="comparison-cards">
-            <div class="payer-card cms">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span class="tag tag-skobeloff">MEDICARE • CMS 8-MIN</span>
-                <span class="mono" style="font-size:0.75rem;" id="cmsTotalMin">40m total</span>
-              </div>
-              <div class="payer-units-big" id="cmsUnitsBig">3 units</div>
-              <table class="mini-ledger">
-                <thead><tr><th>CPT</th><th>Min</th><th>Rem</th><th>Units</th></tr></thead>
-                <tbody id="cmsTableBody"></tbody>
-              </table>
-            </div>
-
-            <div class="payer-card ama">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span class="tag tag-glaucous">COMMERCIAL • AMA</span>
-                <span class="mono" style="font-size:0.75rem;">Per-code isolated</span>
-              </div>
-              <div class="payer-units-big" id="amaUnitsBig">2 units</div>
-              <table class="mini-ledger">
-                <thead><tr><th>CPT</th><th>Min</th><th>&ge;8m?</th><th>Units</th></tr></thead>
-                <tbody id="amaTableBody"></tbody>
-              </table>
-            </div>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <a href="/docs" class="btn" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.18);color:#F7F6F2;">API Reference</a>
+            <a href="/app" class="btn btn-primary" style="min-height:52px;padding:0 1.75rem;font-size:0.96rem;">Launch Clinical App &rarr;</a>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4-STAGE ARCHITECTURE -->
-    <section class="section-block" id="architecture">
-      <div class="container">
-        <div class="section-header">
-          <span class="tag">SYSTEM ARCHITECTURE</span>
-          <h2>Four isolated layers designed for zero word loss and split-brain immunity.</h2>
-          <p>
-            Audio streaming, sharded NLP inference, stateless transactional billing, and post-visit review jobs
-            run across isolated pools with explicit latency budgets and monotonic fencing tokens.
-          </p>
-        </div>
-
-        <div class="arch-grid">
-          <article class="arch-card">
-            <span class="arch-step">01 / ACOUSTIC GATEWAY</span>
-            <h3>31-Tap FIR &amp; 10s Ring Replay</h3>
-            <p>Browser AudioWorklet filters above 7.2 kHz before 48&rarr;16 kHz decimation. Byte-counted clocks and a 320 KB ring buffer survive mid-sentence ASR drops with zero lost words.</p>
-          </article>
-          <article class="arch-card">
-            <span class="arch-step">02 / SHARDED STREAMS</span>
-            <h3>16-Shard Lua Fencing Leases</h3>
-            <p>Sessions hash deterministically to 16 Redis Streams so causal turn order never scrambles. Atomic Lua scripts enforce monotonic fencing tokens, blocking zombie workers on failover.</p>
-          </article>
-          <article class="arch-card">
-            <span class="arch-step">03 / HYBRID RETRIEVAL</span>
-            <h3>Single-CTE pgvector + INT8 Rerank</h3>
-            <p>UMLS/SNOMED maps, PostgreSQL GIN full-text search, and pgvector 0.8 iterative HNSW fuse via weighted RRF into a batched INT8 cross-encoder and calibrated 800ms min-heap hold.</p>
-          </article>
-          <article class="arch-card">
-            <span class="arch-step">04 / CAGED AUDIT &amp; CAPSULE</span>
-            <h3>4-Wall Cage &amp; SHA-256 Claims</h3>
-            <p>Post-visit LLM audit is locked to session candidates and verbatim non-negated quotes. Finalized claims freeze into versioned JSON time-capsules verifiable offline via SHA-256.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 7-STAGE ABLATION EVALUATION -->
-    <section class="section-block" id="benchmark">
-      <div class="container">
-        <div class="section-header">
-          <span class="tag tag-heliotrope">REPRODUCIBLE ABLATION STUDY</span>
-          <h2>Measured progression from keyword lookup to Anamnesis v2.0.</h2>
-          <p>
-            Every architectural layer is justified by a measurable reduction in false positives, screen retractions,
-            and missed colloquial symptoms across our 200-dialogue stratified clinical context benchmark.
-          </p>
-        </div>
-
-        <div class="table-wrap">
-          <table class="ablation-table">
-            <thead>
-              <tr>
-                <th>Stage</th>
-                <th>Precision</th>
-                <th>Recall</th>
-                <th>F1</th>
-                <th>Retractions / Visit</th>
-                <th>Time-to-Card p95</th>
-                <th>Primary Failure Resolved</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>1. Trigger-word lookup baseline</td>
-                <td class="mono">0.542</td>
-                <td class="mono">0.485</td>
-                <td class="mono">0.512</td>
-                <td class="mono">1.85</td>
-                <td class="mono">0.45s</td>
-                <td>False cards on negated symptoms; misses everyday phrasing</td>
-              </tr>
-              <tr>
-                <td>2. + Clinical NER &amp; clause-scoped ConText</td>
-                <td class="mono">0.784</td>
-                <td class="mono">0.662</td>
-                <td class="mono">0.718</td>
-                <td class="mono">1.10</td>
-                <td class="mono">0.62s</td>
-                <td>Suppresses single-turn denials, family history, hypotheticals</td>
-              </tr>
-              <tr>
-                <td>3. + PendingQuestions &amp; Roman-Urdu guard</td>
-                <td class="mono">0.865</td>
-                <td class="mono">0.809</td>
-                <td class="mono">0.836</td>
-                <td class="mono">0.62</td>
-                <td class="mono">0.68s</td>
-                <td>Resolves cross-turn Q&amp;A (&ldquo;Any numbness?&rdquo; &rarr; &ldquo;Nahi, bas knee dard&rdquo;)</td>
-              </tr>
-              <tr>
-                <td>4. + SapBERT linking &amp; SNOMED&rarr;ICD-10 map</td>
-                <td class="mono">0.887</td>
-                <td class="mono">0.875</td>
-                <td class="mono">0.881</td>
-                <td class="mono">0.48</td>
-                <td class="mono">0.89s</td>
-                <td>Maps colloquial complaints (&ldquo;aches going down stairs&rdquo;) without trigger lists</td>
-              </tr>
-              <tr>
-                <td>5. + Hybrid pgvector HNSW + FTS + RRF + Rerank</td>
-                <td class="mono">0.934</td>
-                <td class="mono">0.922</td>
-                <td class="mono">0.928</td>
-                <td class="mono">0.31</td>
-                <td class="mono">1.08s</td>
-                <td>Single-CTE iterative vector + lexical fusion + INT8 cross-encoder</td>
-              </tr>
-              <tr>
-                <td>6. + Clinician-gated Service Classifier &amp; Pruner</td>
-                <td class="mono">0.953</td>
-                <td class="mono">0.939</td>
-                <td class="mono">0.946</td>
-                <td class="mono">0.22</td>
-                <td class="mono">1.14s</td>
-                <td>Blocks patient-turn CPT starts; prunes parent/unspecified collisions</td>
-              </tr>
-              <tr class="final-row">
-                <td>7. + 800ms Min-Heap Hold &amp; Calibration (Anamnesis v2.0)</td>
-                <td class="mono">0.962</td>
-                <td class="mono">0.941</td>
-                <td class="mono">0.951</td>
-                <td class="mono">0.08</td>
-                <td class="mono">1.42s</td>
-                <td>Absorbs mid-breath self-corrections in O(1) before displaying card</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- CRYPTOGRAPHY & SECURITY -->
-    <section class="section-block" id="security">
-      <div class="container">
-        <div class="section-header">
-          <span class="tag tag-falu">ZERO-PHI CRYPTOGRAPHY &amp; AUDIT</span>
-          <h2>Hardened from PostgreSQL role privileges up to AES-256-GCM AAD tags.</h2>
-          <p>
-            Runtime services connect strictly as a non-superuser role whose permissions physically forbid updating
-            or deleting audit records. Transcripts are sealed with per-session DEKs bound to segment identity.
-          </p>
-        </div>
-
-        <div class="vault-grid">
-          <div class="vault-card">
-            <h3>Envelope Encryption &amp; Zero-Downtime KEK Rotation</h3>
-            <p>Each visit generates a 256-bit DEK wrapped by the Master KEK. Segment ciphertext binds <span class="mono">(session_id || segment_id)</span> as GCM AAD so cross-patient cell swaps fail cryptographically.</p>
-            <pre class="code-snippet">aad = session_id.bytes + segment_id.bytes
-# Master KEK rotation re-wraps 32B DEKs only
-segments_reencrypted == 0</pre>
-          </div>
-          <div class="vault-card">
-            <h3>Session-Consistent HMAC Redaction</h3>
-            <p>Direct identifiers are pseudonymized via <span class="mono">HMAC_SHA256(session_dek, surface)</span> before hitting Redis Streams, logs, or offline audit models.</p>
-            <pre class="code-snippet">Raw: "Hi Ahmad, call 0300-1234567"
-Log: "Hi &lt;PERSON_1&gt;, call &lt;PHONE_1&gt;"</pre>
-          </div>
-          <div class="vault-card">
-            <h3>Offline Claim Time-Capsule Verification</h3>
-            <p>Finalizing a visit writes an immutable claim version and SHA-256 fingerprint verifiable years later with zero database access.</p>
-            <pre class="code-snippet">$ anamnesis verify-claim claim_v1.json
-VALID • SHA-256 &amp; CMS 8-min math verified</pre>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FINAL CTA -->
-    <section class="cta-band">
-      <div class="container cta-inner">
-        <div>
-          <h2 style="font-size:1.75rem;margin-bottom:0.45rem;">Ready to operate the full clinical workflow?</h2>
-          <p style="margin:0;color:var(--ink-secondary);">
-            Sign in to schedule visits, enforce recording consent, stream live clinical turns, manage non-overlapping timers, and finalize SHA-256 claims.
-          </p>
-        </div>
-        <div style="display:flex;gap:0.75rem;">
-          <a href="/docs" class="btn">Inspect OpenAPI Spec</a>
-          <a href="/app" class="btn btn-primary">Launch Clinical App &rarr;</a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div class="mono">ANAMNESIS v2.0 • LICHTEN LINEN &amp; KYMOGRAPH INK</div>
-      <div style="display:flex;gap:1.25rem;">
+  <footer class="landing-footer">
+    <div class="wrap footer-row">
+      <div class="brand-lockup" style="font-size:1rem;">
+        <span class="brand-dot"></span>
+        <span>Anamnesis</span>
+      </div>
+      <div style="display:flex;gap:1.5rem;">
         <a href="/app">Clinical App</a>
-        <a href="/healthz">Liveness</a>
+        <a href="/healthz">Health</a>
         <a href="/readyz">Readiness</a>
-        <a href="/metrics">Prometheus</a>
+        <a href="/metrics">Metrics</a>
       </div>
     </div>
   </footer>

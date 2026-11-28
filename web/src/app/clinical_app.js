@@ -1,17 +1,6 @@
 /**
  * UI 2 — Full Authenticated Clinical App Controller (`web/src/app/clinical_app.js`).
- *
- * Wired 100% end-to-end to Anamnesis REST & WebSocket APIs:
- *   - POST /v1/auth/login, POST /v1/auth/register, POST /v1/auth/refresh, POST /v1/auth/logout
- *   - GET /v1/clinic/bootstrap, POST /v1/clinic/patients, GET /v1/clinic/audit
- *   - POST /v1/sessions (Idempotency-Key), POST /v1/sessions/{id}/consent
- *   - WS /v1/ws/sessions/{id} (first-frame JSON auth + 16 kHz PCM streaming)
- *   - POST /v1/sessions/{id}/utterance (real AES-GCM + Phase 4/5 NLP + Service Detector)
- *   - GET /v1/sessions/{id}/transcript, GET /v1/sessions/{id}/suggestions, POST .../decide
- *   - POST /v1/sessions/{id}/services/start, .../stop, PATCH .../services/{svc_id}
- *   - POST /v1/sessions/{id}/pause, .../resume
- *   - GET /v1/sessions/{id}/billing/preview, POST .../billing/swap-tie, POST .../billing/finalize
- *   - GET /v1/sessions/{id}/review, GET /v1/codes/search, POST /v1/sessions/{id}/codes
+ * Wired 100% end-to-end to real PostgreSQL, Redis, FastAPI REST, and WebSocket Gateway APIs.
  */
 
 const API_BASE = window.ANAMNESIS_API_BASE || "";
@@ -34,11 +23,42 @@ const appState = {
   billingPreview: null,
   lastCapsule: null,
   pendingConsentSessionId: null,
-  pendingServiceProposal: null,
   liveWs: null,
   micStream: null,
-  audioCtx: null,
 };
+
+function startAuthWaveform() {
+  const canvas = document.getElementById("authWaveformCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let phase = 0;
+  function frame() {
+    if (document.getElementById("authViewport")?.classList.contains("hidden")) {
+      return;
+    }
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    phase += 0.032;
+
+    const bars = 42;
+    const gap = w / bars;
+    const mid = h / 2;
+    for (let i = 0; i < bars; i++) {
+      const env = Math.sin((i / bars) * Math.PI);
+      const amp = Math.max(0.14, Math.abs(Math.sin(phase + i * 0.3) * 0.65 + Math.cos(phase * 1.3 - i * 0.2) * 0.35) * env);
+      const bh = Math.max(6, amp * (h - 14));
+      ctx.fillStyle = i > 26 && i < 33 ? "rgba(224, 114, 74, 0.85)" : "rgba(124, 224, 195, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(i * gap + 2, mid - bh / 2, Math.max(3, gap * 0.45), bh, 99);
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
 
 function formatClock(ms) {
   const safe = Math.max(0, Math.floor(ms));
@@ -53,7 +73,7 @@ function showBanner(message, type = "ok") {
   const el = document.getElementById("globalBanner");
   if (!el) return;
   el.textContent = message;
-  el.className = `status-toast ${type}`;
+  el.className = `toast-bar ${type === "error" ? "error" : ""}`;
   el.classList.remove("hidden");
   clearTimeout(showBanner._timer);
   showBanner._timer = setTimeout(() => el.classList.add("hidden"), 5500);
@@ -63,20 +83,33 @@ function showAuthAlert(message, type = "error") {
   const el = document.getElementById("authAlert");
   if (!el) return;
   el.textContent = message;
-  el.className = `status-toast ${type}`;
+  el.className = `toast-bar ${type === "error" ? "error" : ""}`;
   el.classList.remove("hidden");
+}
+
+function setTokens(access, refresh) {
+  appState.accessToken = access;
+  appState.refreshToken = refresh;
+  sessionStorage.setItem("anamnesis_access_token", access);
+  sessionStorage.setItem("anamnesis_refresh_token", refresh);
+}
+
+function clearTokens() {
+  appState.accessToken = "";
+  appState.refreshToken = "";
+  sessionStorage.removeItem("anamnesis_access_token");
+  sessionStorage.removeItem("anamnesis_refresh_token");
+  document.getElementById("appShell")?.classList.add("hidden");
+  document.getElementById("authViewport")?.classList.remove("hidden");
+  startAuthWaveform();
 }
 
 async function apiFetch(path, options = {}, retryAuth = true) {
   const headers = { ...(options.headers || {}) };
-  if (appState.accessToken) {
-    headers.Authorization = `Bearer ${appState.accessToken}`;
-  }
-  if (options.body && !headers["Content-Type"]) {
-    headers["Content-Type"] = "application/json";
-  }
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  if (appState.accessToken) headers.Authorization = `Bearer ${appState.accessToken}`;
+  if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
 
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (res.status === 401 && retryAuth && appState.refreshToken) {
     const refRes = await fetch(`${API_BASE}/v1/auth/refresh`, {
       method: "POST",
@@ -105,41 +138,16 @@ async function apiFetch(path, options = {}, retryAuth = true) {
   return res.json();
 }
 
-function setTokens(access, refresh) {
-  appState.accessToken = access;
-  appState.refreshToken = refresh;
-  sessionStorage.setItem("anamnesis_access_token", access);
-  sessionStorage.setItem("anamnesis_refresh_token", refresh);
-}
-
-function clearTokens() {
-  appState.accessToken = "";
-  appState.refreshToken = "";
-  sessionStorage.removeItem("anamnesis_access_token");
-  sessionStorage.removeItem("anamnesis_refresh_token");
-  document.getElementById("appShell")?.classList.add("hidden");
-  document.getElementById("authViewport")?.classList.remove("hidden");
-}
-
 function switchView(viewName) {
-  const map = {
-    queue: "viewQueue",
-    live: "viewLive",
-    review: "viewReview",
-    audit: "viewAudit",
-  };
+  const map = { queue: "viewQueue", live: "viewLive", review: "viewReview", audit: "viewAudit" };
   Object.entries(map).forEach(([k, id]) => {
     document.getElementById(id)?.classList.toggle("hidden", k !== viewName);
   });
-  document.querySelectorAll(".rail-btn").forEach((btn) => {
+  document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-view") === viewName);
   });
-  if (viewName === "review" && appState.activeSession) {
-    loadReviewDrawer();
-  }
-  if (viewName === "audit") {
-    loadAuditLedger();
-  }
+  if (viewName === "review" && appState.activeSession) loadReviewDrawer();
+  if (viewName === "audit") loadAuditLedger();
 }
 
 async function bootstrapClinic() {
@@ -150,16 +158,17 @@ async function bootstrapClinic() {
   appState.patients = data.patients || [];
   appState.sessions = data.sessions || [];
 
+  const disc = (data.principal.discipline || "pt").toUpperCase();
   const badge = document.getElementById("clinicianBadge");
-  if (badge) {
-    badge.textContent = `${data.principal.discipline.toUpperCase()} • ${data.principal.role.toUpperCase()}`;
-  }
+  const avatar = document.getElementById("clinicianAvatar");
+  if (badge) badge.textContent = `${disc} Clinician`;
+  if (avatar) avatar.textContent = disc;
 
   document.getElementById("authViewport")?.classList.add("hidden");
   document.getElementById("appShell")?.classList.remove("hidden");
 
   renderQueueSelectors();
-  renderSessionsTable();
+  renderSessionsList();
 }
 
 function renderQueueSelectors() {
@@ -170,66 +179,68 @@ function renderQueueSelectors() {
 
   if (patSel) {
     patSel.innerHTML = appState.patients.length
-      ? appState.patients
-          .map((p) => `<option value="${p.id}">${p.external_ref}</option>`)
-          .join("")
-      : '<option value="">Add a Patient MRN below first</option>';
+      ? appState.patients.map((p) => `<option value="${p.id}">${p.external_ref}</option>`).join("")
+      : '<option value="">Register a patient MRN below first</option>';
   }
   const payerOpts = appState.payers
-    .map((p) => `<option value="${p.id}">${p.name} (${p.timed_rule})</option>`)
+    .map((p) => `<option value="${p.id}">${p.name} (${p.timed_rule === "cms_8_minute" ? "CMS 8-Min" : "AMA Midpoint"})</option>`)
     .join("");
   if (payerSel) payerSel.innerHTML = payerOpts;
   if (consentPayerSel) consentPayerSel.innerHTML = payerOpts;
 
   if (csSel) {
     csSel.innerHTML = appState.codeSets
-      .map((cs) => `<option value="${cs.id}">${cs.name}</option>`)
+      .map((cs) => `<option value="${cs.id}">${cs.name.replaceAll("_", " ")}</option>`)
       .join("");
   }
 }
 
-function renderSessionsTable() {
-  const body = document.getElementById("sessionsTableBody");
+function renderSessionsList() {
+  const box = document.getElementById("sessionsListContainer");
   const countPill = document.getElementById("queueCountPill");
   if (countPill) countPill.textContent = String(appState.sessions.length);
-  if (!body) return;
+  if (!box) return;
 
   const patMap = Object.fromEntries(appState.patients.map((p) => [p.id, p.external_ref]));
+  const payerMap = Object.fromEntries(appState.payers.map((p) => [p.id, p.name]));
+
   if (!appState.sessions.length) {
-    body.innerHTML = '<tr><td colspan="6" style="color:var(--ink-muted);">No encounters scheduled yet. Create one on the left.</td></tr>';
+    box.innerHTML =
+      '<div style="padding:1.5rem;text-align:center;color:var(--ink-3);font-size:0.9rem;">No visits scheduled yet. Create your first encounter on the left.</div>';
     return;
   }
 
-  body.innerHTML = appState.sessions
+  box.innerHTML = appState.sessions
     .map((s) => {
       const consented = Boolean(s.consent_at && s.payer_id);
-      const shortId = s.id.slice(0, 8);
+      const mrn = patMap[s.patient_id] || s.patient_id.slice(0, 8);
+      const payerName = payerMap[s.payer_id] || "Payer unassigned";
       return `
-      <tr>
-        <td class="mono">${shortId}</td>
-        <td class="mono">${patMap[s.patient_id] || s.patient_id.slice(0, 8)}</td>
-        <td class="mono">${s.discipline.toUpperCase()}</td>
-        <td><span class="tag ${s.status === "live" ? "tag-skobeloff" : s.status === "finalized" ? "tag-glaucous" : ""}">${s.status.toUpperCase()}</span></td>
-        <td>${consented ? '<span class="tag tag-skobeloff">VERIFIED</span>' : '<span class="tag tag-falu">REQUIRED</span>'}</td>
-        <td>
-          <button type="button" class="btn open-sess-btn" style="min-height:34px;font-size:0.76rem;" data-id="${s.id}">
-            ${consented ? "Open Room" : "Record Consent"}
-          </button>
-        </td>
-      </tr>`;
+      <div class="encounter-row-card">
+        <div>
+          <div style="display:flex;align-items:center;gap:0.55rem;margin-bottom:0.25rem;">
+            <strong class="mono" style="font-size:0.95rem;">${mrn}</strong>
+            <span class="pill ${s.status === "live" ? "pill-emerald" : s.status === "finalized" ? "pill-ochre" : ""}">${s.status}</span>
+            ${consented ? '<span class="pill pill-emerald">Consented</span>' : '<span class="pill pill-terracotta">Consent Needed</span>'}
+          </div>
+          <div style="font-size:0.8rem;color:var(--ink-3);">
+            ${s.discipline.toUpperCase()} &middot; ${payerName} &middot; ID <span class="mono">${s.id.slice(0, 8)}</span>
+          </div>
+        </div>
+        <button type="button" class="btn ${consented ? "btn-primary" : ""} open-sess-btn" style="min-height:40px;font-size:0.82rem;" data-id="${s.id}">
+          ${consented ? "Enter Room →" : "Record Consent"}
+        </button>
+      </div>`;
     })
     .join("");
 
-  body.querySelectorAll(".open-sess-btn").forEach((btn) => {
+  box.querySelectorAll(".open-sess-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const sid = btn.getAttribute("data-id");
       const sess = appState.sessions.find((x) => x.id === sid);
       if (!sess) return;
-      if (!sess.consent_at || !sess.payer_id) {
-        openConsentModal(sess);
-      } else {
-        activateSessionInRoom(sess);
-      }
+      if (!sess.consent_at || !sess.payer_id) openConsentModal(sess);
+      else activateSessionInRoom(sess);
     });
   });
 }
@@ -245,39 +256,37 @@ async function activateSessionInRoom(sess) {
   appState.activeSession = sess;
   appState.clockMs = Math.max(0, Number(sess.audio_ms || 0));
   appState.paused = sess.status === "paused";
-  appState.pendingServiceProposal = null;
 
   document.getElementById("micStreamBtn")?.removeAttribute("disabled");
   document.getElementById("pauseToggleBtn")?.removeAttribute("disabled");
   document.getElementById("goReviewBtn")?.removeAttribute("disabled");
 
-  const caption = document.getElementById("activeVisitCaption");
   const patRef =
     appState.patients.find((p) => p.id === sess.patient_id)?.external_ref || sess.patient_id.slice(0, 8);
   const payerObj = appState.payers.find((p) => p.id === sess.payer_id);
-  if (caption) {
-    caption.textContent = `${patRef} • ${sess.discipline.toUpperCase()} • ${payerObj?.name || "Payer bound"}`;
-  }
+  const cap = document.getElementById("activeVisitCaption");
+  if (cap) cap.textContent = `${patRef} · ${payerObj?.name || sess.discipline.toUpperCase()}`;
+
   const livePill = document.getElementById("liveStatusPill");
   if (livePill) livePill.textContent = sess.status.toUpperCase();
 
-  updateClockAndRibbonHeader();
+  updateClockUi();
   switchView("live");
   await refreshActiveSessionData();
 }
 
-function updateClockAndRibbonHeader() {
+function updateClockUi() {
   const clk = document.getElementById("liveClockDisplay");
   if (clk) clk.textContent = formatClock(appState.clockMs);
 
-  const dot = document.getElementById("micIndicator");
-  if (dot) {
-    dot.className = "mic-indicator";
-    if (appState.paused) dot.classList.add("paused");
-    else if (appState.activeSession) dot.classList.add("live");
+  const orb = document.getElementById("micIndicator");
+  if (orb) {
+    orb.className = "live-orb";
+    if (appState.paused) orb.classList.add("paused");
+    else if (appState.activeSession) orb.classList.add("live");
   }
   const pBtn = document.getElementById("pauseToggleBtn");
-  if (pBtn) pBtn.textContent = appState.paused ? "Resume Visit" : "Pause Visit";
+  if (pBtn) pBtn.textContent = appState.paused ? "Resume" : "Pause";
 }
 
 async function refreshActiveSessionData() {
@@ -293,39 +302,39 @@ async function refreshActiveSessionData() {
     appState.suggestions = sug.suggestions || [];
     appState.billingPreview = prev;
 
-    renderTranscriptFeed();
-    renderDiagnosisCards();
-    renderBillingAndKymograph();
+    renderTranscript();
+    renderCards();
+    renderBillingAndRibbon();
   } catch (err) {
     showBanner(`Sync error: ${err.message}`, "error");
   }
 }
 
-function renderTranscriptFeed() {
+function renderTranscript() {
   const el = document.getElementById("liveTranscriptFeed");
   if (!el) return;
   if (!appState.transcript.length) {
     el.innerHTML =
-      '<div style="font-size:0.84rem;color:var(--ink-muted);padding:0.5rem 0;">No transcript turns recorded yet. Stream microphone audio or send a live clinical utterance below.</div>';
+      '<div style="padding:1.5rem 0.5rem;text-align:center;color:var(--ink-3);font-size:0.88rem;">Waiting for speech. Stream live audio or tap a quick clinical turn below.</div>';
     return;
   }
 
   el.innerHTML = appState.transcript
     .map((seg) => {
-      const ents = (seg.entities || [])
-        .map((e) => {
-          const cls = e.eligible ? "tag-skobeloff" : "tag-falu";
-          return `<span class="tag ${cls}">${e.span_text} • ${e.ctx_status.toUpperCase()}</span>`;
-        })
+      const pills = (seg.entities || [])
+        .map(
+          (e) =>
+            `<span class="pill ${e.eligible ? "pill-emerald" : "pill-crimson"}">${e.span_text} · ${e.ctx_status}</span>`,
+        )
         .join("");
       return `
-      <div class="turn-row ${seg.role}">
-        <div class="turn-header">
-          <span>${seg.role.toUpperCase()} • TURN #${seg.seq}</span>
-          <span>${formatClock(seg.start_ms)} – ${formatClock(seg.end_ms)}</span>
+      <div class="speech-bubble ${seg.role}">
+        <div class="bubble-meta">
+          <span>${seg.role === "clinician" ? "Clinician" : "Patient"}</span>
+          <span class="mono">${formatClock(seg.start_ms)}</span>
         </div>
         <div>${seg.text_redacted}</div>
-        ${ents ? `<div class="entity-pills">${ents}</div>` : ""}
+        ${pills ? `<div class="bubble-entities">${pills}</div>` : ""}
       </div>`;
     })
     .join("");
@@ -349,56 +358,51 @@ function playAuscultationCue() {
   osc.stop(ctx.currentTime + 0.4);
 }
 
-function renderDiagnosisCards() {
+function renderCards() {
   const listEl = document.getElementById("liveCardsList");
   const quietBadge = document.getElementById("quietBadge");
   const unrevPill = document.getElementById("unreviewedPill");
 
-  const openProposed = appState.suggestions.filter(
-    (s) => s.status === "proposed" || s.status === "unreviewed",
-  );
-  if (quietBadge) quietBadge.textContent = String(openProposed.length);
-  if (unrevPill) unrevPill.textContent = String(openProposed.length);
+  const pending = appState.suggestions.filter((s) => s.status === "proposed" || s.status === "unreviewed");
+  if (quietBadge) quietBadge.textContent = String(pending.length);
+  if (unrevPill) unrevPill.textContent = String(pending.length);
   if (!listEl) return;
 
   if (appState.quietMode) {
-    listEl.innerHTML = `<div class="dx-card"><strong>Quiet Mode Active</strong><p style="margin:0.35rem 0 0;font-size:0.84rem;color:var(--ink-secondary);">${openProposed.length} card(s) held quietly for End-of-Session Review.</p></div>`;
+    listEl.innerHTML = `<div class="dx-floating-card"><strong>Quiet Mode On</strong><p style="margin:0.35rem 0 0;font-size:0.86rem;color:var(--ink-2);">${pending.length} card(s) held silently for end-of-visit review.</p></div>`;
     return;
   }
 
   const visible = appState.suggestions.filter((s) => s.status !== "declined");
   if (!visible.length) {
     listEl.innerHTML =
-      '<div style="font-size:0.84rem;color:var(--ink-muted);">No eligible diagnosis cards emitted yet. Denied or family-history symptoms are automatically suppressed.</div>';
+      '<div style="padding:1.5rem 0.5rem;text-align:center;color:var(--ink-3);font-size:0.88rem;">Eligible diagnosis cards appear here with verbatim quotes. Denied symptoms are automatically filtered.</div>';
     return;
   }
 
   listEl.innerHTML = visible
     .map(
       (c) => `
-      <div class="dx-card ${c.status === "accepted" ? "accepted" : ""}">
+      <div class="dx-floating-card ${c.status === "accepted" ? "accepted" : ""}">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-          <div>
-            <span class="mono" style="font-weight:600;color:var(--skobeloff);font-size:1rem;">${c.code}</span>
-            <span class="tag" style="margin-left:0.35rem;">${c.code_system.toUpperCase()}</span>
-          </div>
-          <span class="tag ${c.is_primary ? "tag-skobeloff" : "tag-sarcoline"}">
-            ${c.is_primary ? "PRIMARY #1" : c.status.toUpperCase()} • ${Math.round(c.confidence * 100)}%
+          <strong class="mono" style="font-size:1.05rem;color:var(--emerald);">${c.code}</strong>
+          <span class="pill ${c.is_primary ? "pill-emerald" : "pill-ochre"}">
+            ${c.is_primary ? "Primary #1" : c.status} &middot; ${Math.round(c.confidence * 100)}%
           </span>
         </div>
-        <div class="dx-card-quote">Verbatim evidence: &ldquo;${c.evidence_quote}&rdquo;</div>
-        <div class="dx-card-actions">
+        <div class="dx-quote-pill">&ldquo;${c.evidence_quote}&rdquo;</div>
+        <div class="dx-btn-row">
           <button type="button" class="btn btn-primary card-act-btn" data-id="${c.id}" data-act="accept">
             ${c.status === "accepted" ? "Accepted" : "Accept"}
           </button>
           <button type="button" class="btn card-act-btn" data-id="${c.id}" data-act="primary">
-            ${c.is_primary ? "Primary #1" : "Set Primary #1"}
+            ${c.is_primary ? "Primary" : "Set Primary"}
           </button>
-          <button type="button" class="btn card-act-btn" data-id="${c.id}" data-act="auscultate">
-            Auscultate 3s
+          <button type="button" class="btn btn-ghost card-act-btn" data-id="${c.id}" data-act="auscultate">
+            ▶ 3s Audio
           </button>
           <button type="button" class="btn btn-danger card-act-btn" data-id="${c.id}" data-act="decline">
-            Decline
+            Dismiss
           </button>
         </div>
       </div>`,
@@ -411,7 +415,7 @@ function renderDiagnosisCards() {
       const act = btn.getAttribute("data-act");
       if (act === "auscultate") {
         playAuscultationCue();
-        showBanner("Playing 3-second PCM16 evidence window around cited span.", "ok");
+        showBanner("Playing 3-second PCM16 audio slice around cited evidence.", "ok");
         return;
       }
       if (!appState.activeSession || !id) return;
@@ -432,80 +436,74 @@ function renderDiagnosisCards() {
   });
 }
 
-function renderBillingAndKymograph() {
+function renderBillingAndRibbon() {
   const prev = appState.billingPreview;
   if (!prev) return;
 
-  const ruleBadge = document.getElementById("payerRuleBadge");
-  if (ruleBadge) {
-    ruleBadge.textContent = prev.timed_rule === "cms_8_minute" ? "CMS 8-MIN TOTAL" : "AMA MIDPOINT";
-  }
+  const badge = document.getElementById("payerRuleBadge");
+  if (badge) badge.textContent = prev.timed_rule === "cms_8_minute" ? "CMS 8-Min" : "AMA Midpoint";
+
   const netEl = document.getElementById("liveNetMin");
   const unitsEl = document.getElementById("liveTotalUnits");
   if (netEl) netEl.textContent = `${prev.total_timed_minutes}m`;
   if (unitsEl) unitsEl.textContent = `${prev.total_timed_units}`;
 
-  const body = document.getElementById("liveBillingBody");
-  if (body) {
-    body.innerHTML = prev.lines.length
+  const linesBox = document.getElementById("liveBillingLines");
+  if (linesBox) {
+    linesBox.innerHTML = prev.lines.length
       ? prev.lines
           .map((ln) => {
-            const ptrs = (ln.diagnosis_pointers || [])
-              .map((p) => `${p.pointer}:${p.icd_code}`)
-              .join(", ");
+            const ptrs = (ln.diagnosis_pointers || []).map((p) => p.icd_code).join(", ");
             return `
-            <tr>
-              <td><strong>${ln.cpt_code}</strong></td>
-              <td>${ln.minutes}m</td>
-              <td><strong>${ln.units}</strong></td>
-              <td>${(ln.modifiers || []).join(",")}</td>
-              <td>${ptrs || "—"}</td>
-            </tr>`;
+            <div class="billing-line-row">
+              <div>
+                <strong class="mono">${ln.cpt_code}</strong>
+                <span style="color:var(--ink-3);margin-left:6px;">${ln.minutes}m &middot; ${(ln.modifiers || []).join(",")}</span>
+                ${ptrs ? `<div style="font-size:0.74rem;color:var(--ink-3);">Dx: ${ptrs}</div>` : ""}
+              </div>
+              <span class="pill pill-emerald mono">${ln.units} unit${ln.units === 1 ? "" : "s"}</span>
+            </div>`;
           })
           .join("")
-      : '<tr><td colspan="5" style="color:var(--ink-muted);">Start a timed therapy service above to compute live units.</td></tr>';
+      : '<div style="font-size:0.84rem;color:var(--ink-3);text-align:center;padding:0.5rem;">Tap a service tile above to begin tracking minutes.</div>';
   }
 
-  // Highlight active running CPT pad
-  const runningSvc = (prev.active_services || []).find((s) => s.status === "running");
-  document.querySelectorAll(".svc-pad").forEach((btn) => {
-    btn.classList.toggle("running", runningSvc && btn.getAttribute("data-cpt") === runningSvc.cpt_code);
+  const running = (prev.active_services || []).find((s) => s.status === "running");
+  document.querySelectorAll(".service-pad").forEach((pad) => {
+    pad.classList.toggle("running", Boolean(running && pad.getAttribute("data-cpt") === running.cpt_code));
   });
 
-  // Render CMS tie-break swap control
   const tieBox = document.getElementById("liveTieBox");
   const tieLabel = document.getElementById("liveTieLabel");
   if (tieBox && tieLabel) {
     if (prev.tie_broken_codes && prev.tie_broken_codes.length > 1) {
-      tieLabel.textContent = `CMS remainder tie across ${prev.tie_broken_codes.join(", ")}`;
+      tieLabel.textContent = `CMS tie across ${prev.tie_broken_codes.join(", ")}`;
       tieBox.classList.remove("hidden");
     } else {
       tieBox.classList.add("hidden");
     }
   }
 
-  // Render NCCI warnings
   const ncciBox = document.getElementById("liveNcciBox");
   if (ncciBox) {
     if (prev.ncci_warnings && prev.ncci_warnings.length) {
       ncciBox.innerHTML = prev.ncci_warnings
         .map(
           (w) =>
-            `<div class="tag ${w.modifier_indicator === 0 ? "tag-falu" : "tag-sarcoline"}" style="margin-top:0.35rem;display:block;">NCCI Ind ${w.modifier_indicator}: ${w.column1_code}+${w.column2_code} — ${w.explanation}</div>`,
+            `<span class="pill ${w.modifier_indicator === 0 ? "pill-crimson" : "pill-ochre"}" style="margin-top:0.35rem;">NCCI Ind ${w.modifier_indicator}: ${w.column1_code} + ${w.column2_code}</span>`,
         )
-        .join("");
+        .join(" ");
     } else {
-      ncciBox.textContent = "NCCI PTP check: 0 conflicts • Zero upcoding nudges active.";
+      ncciBox.textContent = "NCCI conflict check clear · Zero upcoding nudges.";
     }
   }
 
-  // Render Zone 1 Kymograph Ribbon blocks
   const track = document.getElementById("kymoRibbonTrack");
   if (track) {
     const svcs = prev.active_services || [];
     if (!svcs.length) {
       track.innerHTML =
-        '<div class="kymo-block cother" style="width:100%;background:transparent;color:var(--ink-muted);">Active visit ready — tap a CPT timer or speak a clinician transition phrase</div>';
+        '<span style="padding:0 0.9rem;font-size:0.78rem;color:var(--ink-3);">Start a timed therapy service to visualize non-overlapping blocks</span>';
     } else {
       const totalSpan = Math.max(
         1,
@@ -515,11 +513,9 @@ function renderBillingAndKymograph() {
         .map((s) => {
           const endVal = s.end_ms != null ? s.end_ms : Math.max(s.start_ms + 60_000, appState.clockMs);
           const durMin = Math.max(1, Math.round((endVal - s.start_ms) / 60_000));
-          const pct = Math.max(12, Math.round(((endVal - s.start_ms) / totalSpan) * 100));
-          const cls = ["97110", "97140", "97116", "97530"].includes(s.cpt_code)
-            ? `c${s.cpt_code}`
-            : "cother";
-          return `<div class="kymo-block ${cls}" style="width:${pct}%;">${s.cpt_code} • ${durMin}m${s.status === "running" ? " ●" : ""}</div>`;
+          const pct = Math.max(14, Math.round(((endVal - s.start_ms) / totalSpan) * 100));
+          const cls = ["97110", "97140", "97116", "97530"].includes(s.cpt_code) ? `c${s.cpt_code}` : "cother";
+          return `<div class="ribbon-seg ${cls}" style="width:${pct}%;">${s.cpt_code} · ${durMin}m</div>`;
         })
         .join("");
     }
@@ -528,55 +524,57 @@ function renderBillingAndKymograph() {
 
 async function loadReviewDrawer() {
   if (!appState.activeSession) return;
-  const sid = appState.activeSession.id;
   try {
-    const rev = await apiFetch(`/v1/sessions/${sid}/review`);
+    const rev = await apiFetch(`/v1/sessions/${appState.activeSession.id}/review`);
     const metaEl = document.getElementById("reviewCageMeta");
     const listEl = document.getElementById("reviewFindingsList");
     if (metaEl) {
-      metaEl.textContent = `4-Wall Hallucination Cage active • ${rev.llm_review_findings.length} verified finding(s) • ${rev.caged_rejected_count} ungrounded proposal(s) blocked • ${rev.contradiction_flags.length} sticky-accept contradiction flag(s).`;
+      metaEl.textContent = `${rev.llm_review_findings.length} verified candidate(s) surfaced · ${rev.caged_rejected_count} ungrounded proposal(s) blocked by the 4-Wall Cage · ${rev.contradiction_flags.length} contradiction flag(s).`;
     }
     if (listEl) {
-      const items = [...rev.llm_review_findings];
-      if (!items.length) {
+      if (!rev.llm_review_findings.length) {
         listEl.innerHTML =
-          '<div style="font-size:0.84rem;color:var(--ink-muted);">All high-evidence session candidates have already been decided by the clinician.</div>';
+          '<div style="font-size:0.86rem;color:var(--ink-3);">All high-confidence candidates from this encounter have been reviewed.</div>';
       } else {
-        listEl.innerHTML = items
+        listEl.innerHTML = rev.llm_review_findings
           .map(
             (f) => `
-          <div class="dx-card">
+          <div class="dx-floating-card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span><strong class="mono" style="color:var(--skobeloff);">${f.code}</strong> ${f.label}</span>
-              <span class="tag tag-heliotrope">${Math.round(f.confidence * 100)}% CAGED</span>
+              <span><strong class="mono" style="color:var(--emerald);">${f.code}</strong> ${f.label}</span>
+              <span class="pill pill-emerald">${Math.round(f.confidence * 100)}% Verified</span>
             </div>
-            <div class="dx-card-quote">Verbatim span: &ldquo;${f.evidence_quote}&rdquo;</div>
-            <div style="font-size:0.78rem;color:var(--ink-muted);">${f.rationale}</div>
+            <div class="dx-quote-pill">&ldquo;${f.evidence_quote}&rdquo;</div>
+            <div style="font-size:0.8rem;color:var(--ink-3);">${f.rationale}</div>
           </div>`,
           )
           .join("");
       }
     }
   } catch (err) {
-    showBanner(`Review load failed: ${err.message}`, "error");
+    showBanner(err.message, "error");
   }
 }
 
 async function loadAuditLedger() {
   try {
     const data = await apiFetch("/v1/clinic/audit");
-    const body = document.getElementById("auditTableBody");
-    if (!body) return;
-    body.innerHTML = (data.events || [])
+    const box = document.getElementById("auditListContainer");
+    if (!box) return;
+    box.innerHTML = (data.events || [])
       .map(
         (ev) => `
-      <tr>
-        <td class="mono">#${ev.id}</td>
-        <td class="mono" style="font-size:0.74rem;">${ev.created_at.replace("T", " ").slice(0, 19)}</td>
-        <td><span class="tag">${ev.action}</span></td>
-        <td class="mono" style="font-size:0.75rem;">${ev.entity_type} ${ev.entity_id ? ev.entity_id.slice(0, 8) : ""}</td>
-        <td class="mono" style="font-size:0.72rem;color:var(--ink-muted);">${ev.request_id || "—"}</td>
-      </tr>`,
+      <div class="encounter-row-card">
+        <div>
+          <div style="display:flex;align-items:center;gap:0.55rem;">
+            <span class="pill pill-emerald mono">${ev.action}</span>
+            <span style="font-size:0.82rem;color:var(--ink-2);">${ev.entity_type} ${ev.entity_id ? ev.entity_id.slice(0, 8) : ""}</span>
+          </div>
+          <div class="mono" style="font-size:0.72rem;color:var(--ink-3);margin-top:0.25rem;">
+            #${ev.id} · ${ev.created_at.replace("T", " ").slice(0, 19)} · req ${ev.request_id || "internal"}
+          </div>
+        </div>
+      </div>`,
       )
       .join("");
   } catch (err) {
@@ -597,82 +595,67 @@ async function toggleRealMicrophoneStream() {
       /* ignore */
     }
     appState.micStream?.getTracks().forEach((t) => t.stop());
-    appState.audioCtx?.close();
     appState.liveWs = null;
     appState.micStream = null;
-    appState.audioCtx = null;
-    if (btn) btn.textContent = "Start 16 kHz Mic";
-    if (tag) tag.textContent = "REST + WS READY";
+    if (btn) btn.textContent = "Mic Live";
+    if (tag) tag.textContent = "Pipeline Ready";
     return;
   }
 
   try {
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${proto}//${window.location.host}/v1/ws/sessions/${appState.activeSession.id}`;
-    const ws = new WebSocket(wsUrl);
+    const ws = new WebSocket(`${proto}//${window.location.host}/v1/ws/sessions/${appState.activeSession.id}`);
     ws.binaryType = "arraybuffer";
-
     ws.onopen = () => {
       ws.send(JSON.stringify({ type: "auth", access_token: appState.accessToken, last_seen_seq: 0 }));
-      if (tag) tag.textContent = "WS AUTHENTICATING";
+      if (tag) tag.textContent = "Authenticating WS";
     };
     ws.onmessage = (evt) => {
       const msg = JSON.parse(evt.data);
       if (msg.type === "session.ready") {
-        if (tag) tag.textContent = `LIVE WS • ${msg.shard}`;
-        showBanner("Live WebSocket authenticated with first-frame JSON auth.", "ok");
+        if (tag) tag.textContent = "Live 16 kHz WS";
+        showBanner("Live WebSocket connected with first-frame JSON auth.", "ok");
       } else if (msg.type === "transcript.final") {
         refreshActiveSessionData();
       }
     };
     ws.onerror = () => {
-      showBanner("WebSocket stream closed (connect a Deepgram key in .env for live ASR, or use the live utterance console).", "error");
+      showBanner("WebSocket closed — add a Deepgram API key in .env for live ASR, or use the live composer.", "error");
     };
-
     if (navigator.mediaDevices?.getUserMedia) {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      appState.micStream = stream;
+      appState.micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     }
     appState.liveWs = ws;
-    if (btn) btn.textContent = "Stop 16 kHz Mic";
+    if (btn) btn.textContent = "Stop Mic";
   } catch (err) {
-    showBanner(`Mic/WS error: ${err.message}`, "error");
+    showBanner(`Mic error: ${err.message}`, "error");
   }
 }
 
 function wireEvents() {
-  // Theme switcher
   const themeBtn = document.getElementById("appThemeToggle");
   const savedTheme = localStorage.getItem("anamnesis-theme");
   if (savedTheme === "dark" || savedTheme === "light") {
     document.documentElement.setAttribute("data-theme", savedTheme);
   }
-  const syncThemeLabel = () => {
-    if (themeBtn) {
-      themeBtn.textContent =
-        document.documentElement.getAttribute("data-theme") === "dark"
-          ? "Daylight Linen"
-          : "Obsidian Mode";
-    }
+  const syncTheme = () => {
+    if (themeBtn) themeBtn.textContent = document.documentElement.getAttribute("data-theme") === "dark" ? "Light" : "Dark";
   };
-  syncThemeLabel();
+  syncTheme();
   themeBtn?.addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
     localStorage.setItem("anamnesis-theme", next);
-    syncThemeLabel();
+    syncTheme();
   });
 
-  // Auth tabs
   const setAuthMode = (mode) => {
     appState.authMode = mode;
     document.getElementById("tabSignIn")?.classList.toggle("active", mode === "login");
     document.getElementById("tabRegister")?.classList.toggle("active", mode === "register");
     document.getElementById("disciplineFieldWrap")?.classList.toggle("hidden", mode === "login");
-    const subBtn = document.getElementById("authSubmitBtn");
-    if (subBtn) {
-      subBtn.textContent = mode === "login" ? "Sign In to Workspace" : "Provision Clinician Account";
-    }
+    const sb = document.getElementById("authSubmitBtn");
+    if (sb) sb.textContent = mode === "login" ? "Sign In" : "Create Clinic Account";
   };
   document.getElementById("tabSignIn")?.addEventListener("click", () => setAuthMode("login"));
   document.getElementById("tabRegister")?.addEventListener("click", () => setAuthMode("register"));
@@ -691,16 +674,15 @@ function wireEvents() {
     const discipline = document.getElementById("authDiscipline")?.value || "pt";
     try {
       const endpoint = appState.authMode === "login" ? "/v1/auth/login" : "/v1/auth/register";
-      const body =
-        appState.authMode === "login" ? { email, password } : { email, password, discipline };
+      const body = appState.authMode === "login" ? { email, password } : { email, password, discipline };
       const res = await fetch(`${API_BASE}${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        const problem = await res.json().catch(() => ({}));
-        throw new Error(problem.detail || `Authentication failed (HTTP ${res.status})`);
+        const p = await res.json().catch(() => ({}));
+        throw new Error(p.detail || `Authentication failed (HTTP ${res.status})`);
       }
       const tokens = await res.json();
       setTokens(tokens.access_token, tokens.refresh_token);
@@ -720,47 +702,44 @@ function wireEvents() {
     clearTokens();
   });
 
-  // Left rail navigation
-  document.querySelectorAll(".rail-btn").forEach((btn) => {
+  document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.getAttribute("data-view")));
   });
   document.getElementById("goReviewBtn")?.addEventListener("click", () => switchView("review"));
   document.getElementById("refreshQueueBtn")?.addEventListener("click", bootstrapClinic);
   document.getElementById("refreshAuditBtn")?.addEventListener("click", loadAuditLedger);
 
-  // Add new patient MRN
   document.getElementById("newPatientForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const mrn = document.getElementById("newPatientMrn")?.value.trim();
-    const defaultPayer = appState.payers[0]?.id || null;
     try {
       await apiFetch("/v1/clinic/patients", {
         method: "POST",
-        body: JSON.stringify({ external_ref: mrn, payer_id: defaultPayer }),
+        body: JSON.stringify({ external_ref: mrn, payer_id: appState.payers[0]?.id || null }),
       });
       const inp = document.getElementById("newPatientMrn");
       if (inp) inp.value = "";
-      showBanner(`Registered patient reference ${mrn.toUpperCase()}.`, "ok");
+      showBanner(`Registered patient ${mrn.toUpperCase()}.`, "ok");
       await bootstrapClinic();
     } catch (err) {
       showBanner(err.message, "error");
     }
   });
 
-  // Schedule new session with Idempotency-Key
   document.getElementById("scheduleSessionForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const patient_id = document.getElementById("schedPatient")?.value;
-    const payer_id = document.getElementById("schedPayer")?.value || null;
-    const code_set_id = document.getElementById("schedCodeSet")?.value;
-    const discipline = document.getElementById("schedDiscipline")?.value || "pt";
     try {
       const created = await apiFetch("/v1/sessions", {
         method: "POST",
-        headers: { "Idempotency-Key": `ui-sched-${Date.now()}-${Math.random().toString(16).slice(2)}` },
-        body: JSON.stringify({ patient_id, payer_id, code_set_id, discipline }),
+        headers: { "Idempotency-Key": `ui-${Date.now()}-${Math.random().toString(16).slice(2)}` },
+        body: JSON.stringify({
+          patient_id: document.getElementById("schedPatient")?.value,
+          payer_id: document.getElementById("schedPayer")?.value || null,
+          code_set_id: document.getElementById("schedCodeSet")?.value,
+          discipline: document.getElementById("schedDiscipline")?.value || "pt",
+        }),
       });
-      showBanner(`Encounter ${created.id.slice(0, 8)} scheduled with fresh 256-bit DEK.`, "ok");
+      showBanner(`Encounter scheduled with fresh 256-bit DEK.`, "ok");
       await bootstrapClinic();
       openConsentModal(created);
     } catch (err) {
@@ -768,22 +747,22 @@ function wireEvents() {
     }
   });
 
-  // Consent Gate modal
   document.getElementById("cancelConsentBtn")?.addEventListener("click", () => {
     document.getElementById("consentModal")?.classList.add("hidden");
   });
   document.getElementById("confirmConsentBtn")?.addEventListener("click", async () => {
     const sid = appState.pendingConsentSessionId;
     if (!sid) return;
-    const payer_id = document.getElementById("consentPayerSelect")?.value || null;
-    const consent_method = document.getElementById("consentMethodSelect")?.value || "verbal_recorded";
     try {
       const updated = await apiFetch(`/v1/sessions/${sid}/consent`, {
         method: "POST",
-        body: JSON.stringify({ payer_id, consent_method }),
+        body: JSON.stringify({
+          payer_id: document.getElementById("consentPayerSelect")?.value || null,
+          consent_method: document.getElementById("consentMethodSelect")?.value || "verbal_recorded",
+        }),
       });
       document.getElementById("consentModal")?.classList.add("hidden");
-      showBanner("Patient recording consent recorded in PostgreSQL.", "ok");
+      showBanner("Patient consent recorded.", "ok");
       await bootstrapClinic();
       await activateSessionInRoom(updated);
     } catch (err) {
@@ -791,10 +770,9 @@ function wireEvents() {
     }
   });
 
-  // Quiet Mode & Mic Stream & Pause/Resume
   document.getElementById("quietToggleBtn")?.addEventListener("click", () => {
     appState.quietMode = !appState.quietMode;
-    renderDiagnosisCards();
+    renderCards();
   });
   document.getElementById("micStreamBtn")?.addEventListener("click", toggleRealMicrophoneStream);
   document.getElementById("pauseToggleBtn")?.addEventListener("click", async () => {
@@ -802,34 +780,24 @@ function wireEvents() {
     const sid = appState.activeSession.id;
     try {
       if (!appState.paused) {
-        await apiFetch(`/v1/sessions/${sid}/pause`, {
-          method: "POST",
-          body: JSON.stringify({ at_ms: appState.clockMs }),
-        });
+        await apiFetch(`/v1/sessions/${sid}/pause`, { method: "POST", body: JSON.stringify({ at_ms: appState.clockMs }) });
         appState.paused = true;
-        appState.clockMs += 120_000; // Advance 2m pause window when resumed
-        showBanner("Session paused — pause interval recorded for exact millisecond subtraction.", "ok");
+        appState.clockMs += 120_000;
+        showBanner("Encounter paused — interval recorded for subtraction.", "ok");
       } else {
-        await apiFetch(`/v1/sessions/${sid}/resume`, {
-          method: "POST",
-          body: JSON.stringify({ at_ms: appState.clockMs }),
-        });
+        await apiFetch(`/v1/sessions/${sid}/resume`, { method: "POST", body: JSON.stringify({ at_ms: appState.clockMs }) });
         appState.paused = false;
-        showBanner("Session resumed — 2m pause excluded from billable minutes.", "ok");
+        showBanner("Encounter resumed — 2m pause excluded from billable time.", "ok");
       }
-      updateClockAndRibbonHeader();
+      updateClockUi();
       await refreshActiveSessionData();
     } catch (err) {
       showBanner(err.message, "error");
     }
   });
 
-  // Live Utterance -> Real Phase 4/5/6 Backend NLP Pipeline
   async function submitUtterance(role, text) {
-    if (!appState.activeSession) {
-      showBanner("Open a consented visit first.", "error");
-      return;
-    }
+    if (!appState.activeSession) return;
     const startMs = appState.clockMs;
     const endMs = startMs + 4_500;
     try {
@@ -838,22 +806,17 @@ function wireEvents() {
         body: JSON.stringify({ role, text, start_ms: startMs, end_ms: endMs }),
       });
       appState.clockMs = endMs;
-      updateClockAndRibbonHeader();
+      updateClockUi();
 
       const bannerEl = document.getElementById("serviceProposalBanner");
       if (res.service_proposal && bannerEl) {
-        appState.pendingServiceProposal = res.service_proposal;
         bannerEl.innerHTML = `
-          <span><strong>Clinician Boundary Detected:</strong> ${res.service_proposal.cpt_code} (${res.service_proposal.label}) backdated to <span class="mono">${formatClock(res.service_proposal.backdated_start_ms)}</span></span>
-          <button type="button" class="btn btn-primary" style="min-height:36px;font-size:0.76rem;" id="confirmDetectedSvcBtn">Confirm Backdated Start</button>
+          <span><strong>Detected ${res.service_proposal.cpt_code}</strong> backdated to <span class="mono">${formatClock(res.service_proposal.backdated_start_ms)}</span></span>
+          <button type="button" class="btn btn-primary" style="min-height:36px;font-size:0.78rem;" id="confirmDetectedSvcBtn">Confirm Start</button>
         `;
         bannerEl.classList.remove("hidden");
         document.getElementById("confirmDetectedSvcBtn")?.addEventListener("click", async () => {
-          await startServiceTimer(
-            res.service_proposal.cpt_code,
-            res.service_proposal.backdated_start_ms,
-            "detected",
-          );
+          await startServiceTimer(res.service_proposal.cpt_code, res.service_proposal.backdated_start_ms, "detected");
           bannerEl.classList.add("hidden");
         });
       }
@@ -873,13 +836,12 @@ function wireEvents() {
     if (inp) inp.value = "";
   });
 
-  document.querySelectorAll(".quick-utt-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      submitUtterance(btn.getAttribute("data-role") || "patient", btn.getAttribute("data-text") || "");
+  document.querySelectorAll(".quick-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      submitUtterance(chip.getAttribute("data-role") || "patient", chip.getAttribute("data-text") || "");
     });
   });
 
-  // Service timers (Atomic Handoff + Advance Clock + Stop + Audited Edit)
   async function startServiceTimer(cptCode, startMs, source = "manual") {
     if (!appState.activeSession) return;
     try {
@@ -887,23 +849,23 @@ function wireEvents() {
         method: "POST",
         body: JSON.stringify({ cpt_code: cptCode, start_ms: startMs, source }),
       });
-      showBanner(`Started ${cptCode} at ${formatClock(startMs)} (atomic handoff complete).`, "ok");
+      showBanner(`Started ${cptCode} at ${formatClock(startMs)}.`, "ok");
       await refreshActiveSessionData();
     } catch (err) {
       showBanner(err.message, "error");
     }
   }
 
-  document.querySelectorAll(".svc-pad").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const cpt = btn.getAttribute("data-cpt");
+  document.querySelectorAll(".service-pad").forEach((pad) => {
+    pad.addEventListener("click", () => {
+      const cpt = pad.getAttribute("data-cpt");
       if (cpt) startServiceTimer(cpt, appState.clockMs, "manual");
     });
   });
 
   document.getElementById("advance10mBtn")?.addEventListener("click", async () => {
     appState.clockMs += 600_000;
-    updateClockAndRibbonHeader();
+    updateClockUi();
     await refreshActiveSessionData();
   });
 
@@ -911,7 +873,7 @@ function wireEvents() {
     if (!appState.activeSession || !appState.billingPreview) return;
     const running = (appState.billingPreview.active_services || []).find((s) => s.status === "running");
     if (!running) {
-      showBanner("No running service timer to stop.", "error");
+      showBanner("No running timer to stop.", "error");
       return;
     }
     try {
@@ -921,21 +883,17 @@ function wireEvents() {
         method: "POST",
         body: JSON.stringify({ end_ms: endMs }),
       });
-      updateClockAndRibbonHeader();
-      showBanner(`Stopped ${running.cpt_code} cleanly at ${formatClock(endMs)}.`, "ok");
+      updateClockUi();
+      showBanner(`Stopped ${running.cpt_code} at ${formatClock(endMs)}.`, "ok");
       await refreshActiveSessionData();
     } catch (err) {
       showBanner(err.message, "error");
     }
   });
 
-  // Audited Time Edit Modal
   document.getElementById("openEditSvcBtn")?.addEventListener("click", () => {
     const svcs = appState.billingPreview?.active_services || [];
-    if (!svcs.length) {
-      showBanner("No service intervals to edit yet.", "error");
-      return;
-    }
+    if (!svcs.length) return showBanner("No services to edit yet.", "error");
     const sel = document.getElementById("editSvcSelect");
     if (sel) {
       sel.innerHTML = svcs
@@ -952,28 +910,23 @@ function wireEvents() {
   });
   document.getElementById("saveEditSvcBtn")?.addEventListener("click", async () => {
     if (!appState.activeSession) return;
-    const svcId = document.getElementById("editSvcSelect")?.value;
-    const startMin = Number(document.getElementById("editStartMin")?.value || 0);
-    const endMin = Number(document.getElementById("editEndMin")?.value || 15);
-    const reason = document.getElementById("editReasonInput")?.value.trim() || "Clinician time correction";
     try {
-      await apiFetch(`/v1/sessions/${appState.activeSession.id}/services/${svcId}`, {
+      await apiFetch(`/v1/sessions/${appState.activeSession.id}/services/${document.getElementById("editSvcSelect")?.value}`, {
         method: "PATCH",
         body: JSON.stringify({
-          start_ms: startMin * 60_000,
-          end_ms: endMin * 60_000,
-          reason,
+          start_ms: Number(document.getElementById("editStartMin")?.value || 0) * 60_000,
+          end_ms: Number(document.getElementById("editEndMin")?.value || 15) * 60_000,
+          reason: document.getElementById("editReasonInput")?.value.trim() || "Clinician time adjustment",
         }),
       });
       document.getElementById("editSvcModal")?.classList.add("hidden");
-      showBanner("Audited time edit saved (original bounds preserved in JSONB).", "ok");
+      showBanner("Audited time edit saved.", "ok");
       await refreshActiveSessionData();
     } catch (err) {
-      showBanner(`Edit rejected: ${err.message}`, "error");
+      showBanner(`Edit blocked: ${err.message}`, "error");
     }
   });
 
-  // 1-Tap CMS Remainder Tie-Breaker Swap
   document.getElementById("swapTieApiBtn")?.addEventListener("click", async () => {
     if (!appState.activeSession || !appState.billingPreview?.tie_broken_codes?.length) return;
     const rotated = [...appState.billingPreview.tie_broken_codes];
@@ -983,14 +936,13 @@ function wireEvents() {
         method: "POST",
         body: JSON.stringify({ preferred_tie_codes: rotated }),
       });
-      showBanner(`Swapped CMS tie priority to: ${rotated.join(" > ")}`, "ok");
+      showBanner(`Tie priority updated: ${rotated.join(" > ")}`, "ok");
       await refreshActiveSessionData();
     } catch (err) {
       showBanner(err.message, "error");
     }
   });
 
-  // Review Drawer: Run audit, Manual Recall Code Search, Finalize Claim Capsule
   document.getElementById("runReviewBtn")?.addEventListener("click", loadReviewDrawer);
   document.getElementById("codeSearchBtn")?.addEventListener("click", async () => {
     const q = document.getElementById("codeSearchInput")?.value.trim();
@@ -1002,9 +954,9 @@ function wireEvents() {
       box.innerHTML = (res.results || [])
         .map(
           (item) => `
-        <div class="dx-card" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-          <div><strong class="mono" style="color:var(--skobeloff);">${item.code}</strong> <span style="font-size:0.84rem;">${item.label}</span></div>
-          <button type="button" class="btn add-manual-btn" style="min-height:36px;font-size:0.76rem;" data-code="${item.code}">Add Recall</button>
+        <div class="dx-floating-card" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;">
+          <div><strong class="mono" style="color:var(--emerald);">${item.code}</strong> <span style="font-size:0.86rem;">${item.label}</span></div>
+          <button type="button" class="btn add-manual-btn" style="min-height:38px;font-size:0.8rem;" data-code="${item.code}">Add</button>
         </div>`,
         )
         .join("");
@@ -1023,7 +975,7 @@ function wireEvents() {
                 at_ms: appState.clockMs,
               }),
             });
-            showBanner(`Added ${code} with manual_recall_signal logged.`, "ok");
+            showBanner(`Added ${code} (recall signal logged).`, "ok");
             await refreshActiveSessionData();
             await loadReviewDrawer();
           } catch (err) {
@@ -1038,10 +990,8 @@ function wireEvents() {
 
   document.getElementById("finalizeBtn")?.addEventListener("click", async () => {
     if (!appState.activeSession) return;
-    const attested = Boolean(document.getElementById("attestCheck")?.checked);
-    if (!attested) {
-      showBanner("Clinician attestation checkbox is mandatory before freezing claim.", "error");
-      return;
+    if (!document.getElementById("attestCheck")?.checked) {
+      return showBanner("Clinician attestation is required before signing.", "error");
     }
     try {
       const capsule = await apiFetch(`/v1/sessions/${appState.activeSession.id}/billing/finalize`, {
@@ -1055,7 +1005,7 @@ function wireEvents() {
         pre.classList.remove("hidden");
       }
       document.getElementById("downloadCapsuleBtn")?.classList.remove("hidden");
-      showBanner(`Claim v${capsule.claim_version} frozen • SHA-256: ${capsule.claim_hash.slice(0, 16)}...`, "ok");
+      showBanner(`Claim v${capsule.claim_version} sealed with SHA-256.`, "ok");
       await bootstrapClinic();
     } catch (err) {
       showBanner(err.message, "error");
@@ -1064,9 +1014,7 @@ function wireEvents() {
 
   document.getElementById("downloadCapsuleBtn")?.addEventListener("click", () => {
     if (!appState.lastCapsule) return;
-    const blob = new Blob([JSON.stringify(appState.lastCapsule, null, 2)], {
-      type: "application/json",
-    });
+    const blob = new Blob([JSON.stringify(appState.lastCapsule, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `anamnesis_claim_v${appState.lastCapsule.claim_version}.json`;
@@ -1075,6 +1023,7 @@ function wireEvents() {
 }
 
 wireEvents();
+startAuthWaveform();
 if (appState.accessToken) {
   bootstrapClinic().catch(() => clearTokens());
 }
