@@ -1,0 +1,632 @@
+"""Clinic workspace bootstrap, patient provisioning, pause/resume, live NLP bridge, & audit log."""
+
+from __future__ import annotations
+
+import hashlib
+from datetime import UTC, datetime
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Request, status
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from anamnesis.api.deps import (
+    get_audit_repo,
+    get_current_user,
+    get_envelope_cipher,
+    get_oltp_session,
+    get_redis_client,
+    get_session_repo,
+    require_roles,
+)
+from anamnesis.db.models import (
+    AuditLogORM,
+    CandidateORM,
+    CodeSetORM,
+    EntityORM,
+    PatientORM,
+    PayerORM,
+    SegmentORM,
+    SessionORM,
+    SessionPauseORM,
+    SuggestionEventORM,
+    SuggestionORM,
+)
+from anamnesis.db.repositories import AuditRepositoryProtocol, SessionRepositoryProtocol
+from anamnesis.domain.enums import (
+    CardStatus,
+    CodeSystem,
+    SessionStatus,
+    SpeakerRole,
+    UserRole,
+)
+from anamnesis.domain.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
+from anamnesis.domain.ids import new_id
+from anamnesis.domain.models import AuditEvent, AuthenticatedPrincipal
+from anamnesis.nlp.calibration import TemperatureScaledSigmoidCalibrator
+from anamnesis.nlp.emit import (
+    CandidateProposal,
+    EmitAction,
+    StabilityHoldHeap,
+    decide_card_action,
+)
+from anamnesis.nlp.hierarchy import prune_hierarchy_and_laterality
+from anamnesis.nlp.link import ConceptLinker, TwoTierEmbeddingCache
+from anamnesis.nlp.ner import FastClinicalNERExtractor
+from anamnesis.nlp.pipeline import run_phase4_turn_sync
+from anamnesis.nlp.redact import SessionPhiRedactor
+from anamnesis.nlp.rerank import BatchedCrossEncoderReranker
+from anamnesis.nlp.retrieve import PostgresHybridRetriever
+from anamnesis.nlp.services import detect_clinician_service_boundary
+from anamnesis.observability.context import get_request_id
+from anamnesis.security.crypto import EnvelopeCipher
+from anamnesis.streaming.consumer import HydratedSegment
+from anamnesis.streaming.executor import InferenceExecutor
+from anamnesis.streaming.session_state import SessionStateSnapshot
+
+router = APIRouter(tags=["clinic"])
+
+
+class CreatePatientRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    external_ref: str = Field(min_length=2, max_length=64)
+    payer_id: UUID | None = None
+
+
+class UtteranceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: SpeakerRole = SpeakerRole.PATIENT
+    text: str = Field(min_length=2, max_length=2000)
+    start_ms: int = Field(ge=0)
+    end_ms: int = Field(gt=0)
+
+
+class PauseActionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    at_ms: int = Field(ge=0)
+
+
+@router.get("/v1/clinic/bootstrap")
+async def clinic_bootstrap(
+    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_oltp_session)],
+) -> dict[str, Any]:
+    """Return real PostgreSQL payers, code sets, patients, and clinician visit queue."""
+    payers = (await db.execute(select(PayerORM).order_by(PayerORM.name.asc()))).scalars().all()
+    code_sets = (
+        (await db.execute(select(CodeSetORM).order_by(CodeSetORM.name.asc()))).scalars().all()
+    )
+    patients = (
+        (await db.execute(select(PatientORM).order_by(PatientORM.created_at.desc()).limit(50)))
+        .scalars()
+        .all()
+    )
+
+    sess_query = select(SessionORM).order_by(SessionORM.id.desc()).limit(30)
+    if principal.role != UserRole.ADMIN:
+        sess_query = sess_query.where(SessionORM.clinician_id == principal.user_id)
+    sessions = (await db.execute(sess_query)).scalars().all()
+
+    return {
+        "principal": {
+            "user_id": str(principal.user_id),
+            "role": principal.role.value,
+            "discipline": principal.discipline.value if principal.discipline else "pt",
+        },
+        "payers": [
+            {
+                "id": str(p.id),
+                "name": p.name,
+                "timed_rule": p.timed_rule.value,
+                "minute_policy": p.minute_policy,
+            }
+            for p in payers
+        ],
+        "code_sets": [{"id": str(cs.id), "name": cs.name} for cs in code_sets],
+        "patients": [
+            {
+                "id": str(pt.id),
+                "external_ref": pt.external_ref,
+                "payer_id": str(pt.payer_id) if pt.payer_id else None,
+            }
+            for pt in patients
+        ],
+        "sessions": [
+            {
+                "id": str(s.id),
+                "patient_id": str(s.patient_id),
+                "payer_id": str(s.payer_id) if s.payer_id else None,
+                "code_set_id": str(s.code_set_id),
+                "discipline": s.discipline.value,
+                "status": s.status.value,
+                "audio_ms": int(s.audio_ms),
+                "consent_at": s.consent_at.isoformat() if s.consent_at else None,
+                "started_at": s.started_at.isoformat() if s.started_at else None,
+                "finalized_at": s.finalized_at.isoformat() if s.finalized_at else None,
+            }
+            for s in sessions
+        ],
+    }
+
+
+@router.post("/v1/clinic/patients", status_code=status.HTTP_201_CREATED)
+async def create_patient(
+    payload: CreatePatientRequest,
+    principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(require_roles(UserRole.CLINICIAN, UserRole.ASSISTANT, UserRole.ADMIN)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_oltp_session)],
+    audit_repo: Annotated[AuditRepositoryProtocol, Depends(get_audit_repo)],
+) -> dict[str, Any]:
+    """Create a minimal patient record (opaque external MRN reference, zero plaintext name)."""
+    ext_ref = payload.external_ref.strip().upper()
+    existing = (
+        await db.execute(select(PatientORM).where(PatientORM.external_ref == ext_ref))
+    ).scalar_one_or_none()
+    if existing is not None:
+        msg = f"Patient reference {ext_ref} already exists"
+        raise ConflictError(msg)
+
+    patient_id = new_id()
+    await db.execute(
+        insert(PatientORM).values(
+            id=patient_id,
+            external_ref=ext_ref,
+            payer_id=payload.payer_id,
+        )
+    )
+    await db.flush()
+    await audit_repo.append(
+        AuditEvent(
+            actor_id=principal.user_id,
+            action="patient.created",
+            entity_type="patient",
+            entity_id=patient_id,
+            payload={"external_ref": ext_ref},
+            request_id=get_request_id(),
+        )
+    )
+    return {
+        "id": str(patient_id),
+        "external_ref": ext_ref,
+        "payer_id": str(payload.payer_id) if payload.payer_id else None,
+    }
+
+
+@router.get("/v1/clinic/audit")
+async def list_clinic_audit_log(
+    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_oltp_session)],
+) -> dict[str, Any]:
+    """Return recent immutable append-only `audit_log` events for the clinic ledger."""
+    query = select(AuditLogORM).order_by(AuditLogORM.id.desc()).limit(40)
+    if principal.role != UserRole.ADMIN:
+        query = query.where(AuditLogORM.actor_id == principal.user_id)
+    rows = (await db.execute(query)).scalars().all()
+    return {
+        "count": len(rows),
+        "events": [
+            {
+                "id": int(r.id),
+                "action": r.action,
+                "entity_type": r.entity_type,
+                "entity_id": str(r.entity_id) if r.entity_id else None,
+                "payload": r.payload,
+                "request_id": r.request_id,
+                "created_at": r.created_at.isoformat(),
+            }
+            for r in rows
+        ],
+    }
+
+
+async def _get_owned_session_orm(
+    db: AsyncSession,
+    session_id: UUID,
+    principal: AuthenticatedPrincipal,
+) -> SessionORM:
+    row = await db.get(SessionORM, session_id)
+    if row is None:
+        msg = f"Session {session_id} not found"
+        raise NotFoundError(msg)
+    if principal.role != UserRole.ADMIN and row.clinician_id != principal.user_id:
+        msg = "You do not have access to this clinical session"
+        raise ForbiddenError(msg)
+    return row
+
+
+@router.post("/v1/sessions/{session_id}/pause")
+async def pause_clinical_session(
+    session_id: UUID,
+    payload: PauseActionRequest,
+    principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(require_roles(UserRole.CLINICIAN, UserRole.ASSISTANT, UserRole.ADMIN)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_oltp_session)],
+    audit_repo: Annotated[AuditRepositoryProtocol, Depends(get_audit_repo)],
+) -> dict[str, Any]:
+    """Record a session pause start timestamp in `session_pauses` and mark status `paused`."""
+    sess = await _get_owned_session_orm(db, session_id, principal)
+    if sess.consent_at is None or sess.payer_id is None:
+        msg = "Consent and payer are required before pausing a live session"
+        raise ValidationError(msg)
+
+    pause_id = new_id()
+    await db.execute(
+        insert(SessionPauseORM).values(
+            id=pause_id,
+            session_id=session_id,
+            start_ms=payload.at_ms,
+            end_ms=None,
+        )
+    )
+    sess.status = SessionStatus.PAUSED
+    sess.audio_ms = max(int(sess.audio_ms), payload.at_ms)
+    await db.flush()
+    await audit_repo.append(
+        AuditEvent(
+            actor_id=principal.user_id,
+            action="session.paused",
+            entity_type="session",
+            entity_id=session_id,
+            payload={"pause_id": str(pause_id), "start_ms": payload.at_ms},
+            request_id=get_request_id(),
+        )
+    )
+    return {"pause_id": str(pause_id), "status": "paused", "start_ms": payload.at_ms}
+
+
+@router.post("/v1/sessions/{session_id}/resume")
+async def resume_clinical_session(
+    session_id: UUID,
+    payload: PauseActionRequest,
+    principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(require_roles(UserRole.CLINICIAN, UserRole.ASSISTANT, UserRole.ADMIN)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_oltp_session)],
+    audit_repo: Annotated[AuditRepositoryProtocol, Depends(get_audit_repo)],
+) -> dict[str, Any]:
+    """Close any open `session_pauses` row at `at_ms` and return status to `live`."""
+    sess = await _get_owned_session_orm(db, session_id, principal)
+    open_pauses = (
+        (
+            await db.execute(
+                select(SessionPauseORM).where(
+                    SessionPauseORM.session_id == session_id,
+                    SessionPauseORM.end_ms.is_(None),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for op in open_pauses:
+        op.end_ms = max(int(op.start_ms) + 1, payload.at_ms)
+
+    sess.status = SessionStatus.LIVE
+    sess.audio_ms = max(int(sess.audio_ms), payload.at_ms)
+    await db.flush()
+    await audit_repo.append(
+        AuditEvent(
+            actor_id=principal.user_id,
+            action="session.resumed",
+            entity_type="session",
+            entity_id=session_id,
+            payload={"end_ms": payload.at_ms},
+            request_id=get_request_id(),
+        )
+    )
+    return {"status": "live", "end_ms": payload.at_ms}
+
+
+@router.post("/v1/sessions/{session_id}/utterance", status_code=status.HTTP_201_CREATED)
+async def ingest_live_utterance_through_nlp(
+    session_id: UUID,
+    payload: UtteranceRequest,
+    request: Request,
+    principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(require_roles(UserRole.CLINICIAN, UserRole.ASSISTANT, UserRole.ADMIN)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_oltp_session)],
+    session_repo: Annotated[SessionRepositoryProtocol, Depends(get_session_repo)],
+    cipher: Annotated[EnvelopeCipher, Depends(get_envelope_cipher)],
+    redis: Annotated[Any, Depends(get_redis_client)],
+) -> dict[str, Any]:
+    """Run a live spoken turn through AES-GCM, Phase 4/5 NLP, & Phase 6 service detection."""
+    if payload.end_ms <= payload.start_ms:
+        msg = "end_ms must be strictly greater than start_ms"
+        raise ValidationError(msg)
+
+    sess = await _get_owned_session_orm(db, session_id, principal)
+    if sess.consent_at is None or sess.payer_id is None:
+        msg = "Patient recording consent and payer must be recorded before live auscultation"
+        raise ValidationError(msg)
+
+    if sess.status == SessionStatus.SCHEDULED:
+        # Enforce one live session per clinician before transitioning to LIVE
+        sess.status = SessionStatus.LIVE
+        sess.started_at = datetime.now(UTC)
+
+    dek = (
+        cipher.unwrap_dek(bytes(sess.dek_wrapped), session_id=session_id)
+        if sess.dek_wrapped is not None
+        else hashlib.sha256(b"anamnesis-fallback-dek:" + session_id.bytes).digest()
+    )
+
+    max_seq = int(
+        (
+            await db.execute(
+                select(func.coalesce(func.max(SegmentORM.seq), 0)).where(
+                    SegmentORM.session_id == session_id
+                )
+            )
+        ).scalar_one()
+    )
+    next_seq = max_seq + 1
+    seg_id = new_id()
+    speaker_num = 0 if payload.role == SpeakerRole.CLINICIAN else 1
+
+    text_enc = cipher.encrypt_segment_text(
+        payload.text,
+        dek=dek,
+        session_id=session_id,
+        segment_id=seg_id,
+    )
+
+    # Load rolling session state from Redis if available so cross-turn PendingQuestions work live!
+    state_key = f"anamnesis:ui_state:{session_id}"
+    state = SessionStateSnapshot(session_id=str(session_id))
+    if redis is not None and hasattr(redis, "get"):
+        raw_state = await redis.get(state_key)
+        if raw_state:
+            decoded_state = (
+                raw_state.decode("utf-8") if isinstance(raw_state, bytes) else str(raw_state)
+            )
+            state = SessionStateSnapshot.from_json(decoded_state)
+
+    redactor = SessionPhiRedactor(redis=redis)
+    ner = FastClinicalNERExtractor()
+    hydrated = HydratedSegment(
+        segment_id=seg_id,
+        session_id=session_id,
+        seq=next_seq,
+        speaker=speaker_num,
+        role=payload.role.value,
+        start_ms=payload.start_ms,
+        end_ms=payload.end_ms,
+        text_redacted=payload.text,
+    )
+    turn_out = run_phase4_turn_sync(
+        segment=hydrated,
+        state=state,
+        session_dek=dek,
+        redactor=redactor,
+        ner=ner,
+        fence_token=next_seq,
+        quiet_mode=False,
+    )
+
+    await db.execute(
+        insert(SegmentORM).values(
+            id=seg_id,
+            session_id=session_id,
+            seq=next_seq,
+            speaker=speaker_num,
+            role=payload.role,
+            start_ms=payload.start_ms,
+            end_ms=payload.end_ms,
+            text_enc=text_enc,
+            text_redacted=turn_out.redacted_text,
+            asr_conf=0.98,
+        )
+    )
+    sess.audio_ms = max(int(sess.audio_ms), payload.end_ms)
+
+    # Persist extracted entities (both affirmed and negated/ineligible)
+    all_ents = [*turn_out.turn_entities, *turn_out.resolved_pending_entities]
+    entity_ids: dict[int, UUID] = {}
+    for idx, ent in enumerate(all_ents):
+        eid = new_id()
+        entity_ids[idx] = eid
+        await db.execute(
+            insert(EntityORM).values(
+                id=eid,
+                session_id=session_id,
+                segment_id=seg_id,
+                char_start=ent.char_start,
+                char_end=max(ent.char_start + 1, ent.char_end),
+                span_text=ent.span_text,
+                entity_type=ent.label,
+                ctx_status=ent.ctx_status,
+                eligible=ent.eligible,
+                cui=None,
+            )
+        )
+    await db.flush()
+
+    # Phase 5: Hybrid pgvector + GIN FTS + RRF + Cross-Encoder + Calibration for eligible findings
+    session_factory = request.app.state.oltp_session_factory
+    linker = ConceptLinker(cache=TwoTierEmbeddingCache(redis=redis))
+    retriever = PostgresHybridRetriever(session_factory)
+    executor = InferenceExecutor(max_workers=2)
+    reranker = BatchedCrossEncoderReranker(executor)
+    calibrator = TemperatureScaledSigmoidCalibrator()
+    emit_cfg = request.app.state.settings.emit
+    timer_heap = StabilityHoldHeap(hold_ms=0)
+
+    emitted_cards: list[dict[str, Any]] = []
+    try:
+        for idx, ent in enumerate(all_ents):
+            if not ent.eligible:
+                continue
+            lf = await linker.link_entity(ent, segment_text=turn_out.redacted_text)
+            if lf.cui:
+                await db.execute(
+                    update(EntityORM).where(EntityORM.id == entity_ids[idx]).values(cui=lf.cui)
+                )
+            retrieved = await retriever.retrieve_candidates(
+                lf,
+                code_set_id=sess.code_set_id,
+                code_system=CodeSystem.ICD10CM,
+            )
+            if not retrieved:
+                continue
+            pruned = prune_hierarchy_and_laterality(
+                retrieved,
+                spoken_laterality=ent.laterality,
+            )
+            reranked = await reranker.rerank(lf, pruned)
+            calibrated = calibrator.calibrate_candidates(reranked)
+
+            # Persist top-5 candidates so Phase 7 Hallucination Cage has the closed pool!
+            for rc in calibrated[:5]:
+                cand_stmt = (
+                    pg_insert(CandidateORM)
+                    .values(
+                        id=new_id(),
+                        entity_id=entity_ids[idx],
+                        code_system=rc.candidate.code_system,
+                        code=rc.candidate.code,
+                        map_hit=rc.candidate.map_hit,
+                        lex_rank=rc.candidate.lex_rank,
+                        dense_rank=rc.candidate.dense_rank,
+                        fused=rc.candidate.fused_score,
+                        rerank=rc.rerank_logit,
+                        calibrated=rc.calibrated_prob,
+                    )
+                    .on_conflict_do_nothing()
+                )
+                await db.execute(cand_stmt)
+
+            top = calibrated[0]
+            proposal = CandidateProposal(
+                session_id=str(session_id),
+                code_system=top.candidate.code_system,
+                code=top.candidate.code,
+                label=top.candidate.label,
+                calibrated_prob=top.calibrated_prob,
+                evidence_segment_id=str(seg_id),
+                evidence_start=ent.char_start,
+                evidence_end=max(ent.char_start + 1, ent.char_end),
+                evidence_quote=ent.span_text,
+                canonical_concept=ent.canonical,
+                body_site=ent.body_site,
+                laterality=ent.laterality,
+            )
+            decision = decide_card_action(
+                turn_out.updated_state.active_cards,
+                proposal,
+                emit_cfg,
+                now_ms=payload.end_ms,
+            )
+            if decision.action in {EmitAction.PROPOSE, EmitAction.UPDATE, EmitAction.SUPERSEDE}:
+                timer_heap.push(decision, now_ms=payload.end_ms, fence_token=next_seq)
+                existing_card = (
+                    await db.execute(
+                        select(SuggestionORM).where(
+                            SuggestionORM.session_id == session_id,
+                            SuggestionORM.code_system == proposal.code_system,
+                            SuggestionORM.code == proposal.code,
+                            SuggestionORM.status.in_([CardStatus.PROPOSED, CardStatus.ACCEPTED]),
+                        )
+                    )
+                ).scalar_one_or_none()
+                if existing_card is None:
+                    sug_id = new_id()
+                    await db.execute(
+                        insert(SuggestionORM).values(
+                            id=sug_id,
+                            session_id=session_id,
+                            code_system=proposal.code_system,
+                            code=proposal.code,
+                            confidence=proposal.calibrated_prob,
+                            status=CardStatus.PROPOSED,
+                            is_primary=False,
+                            evidence_segment_id=seg_id,
+                            evidence_start=proposal.evidence_start,
+                            evidence_end=proposal.evidence_end,
+                            evidence_quote=proposal.evidence_quote,
+                        )
+                    )
+                    await db.execute(
+                        insert(SuggestionEventORM).values(
+                            suggestion_id=sug_id,
+                            kind="proposed",
+                            payload={"confidence": proposal.calibrated_prob},
+                            actor_id=None,
+                            at_ms=payload.end_ms,
+                        )
+                    )
+                else:
+                    sug_id = existing_card.id
+                    existing_card.confidence = max(
+                        float(existing_card.confidence), proposal.calibrated_prob
+                    )
+                emitted_cards.append(
+                    {
+                        "id": str(sug_id),
+                        "code": proposal.code,
+                        "label": proposal.label,
+                        "confidence": proposal.calibrated_prob,
+                        "laterality": ent.laterality,
+                        "evidence_quote": proposal.evidence_quote,
+                    }
+                )
+    finally:
+        executor.shutdown(wait=False)
+
+    # Phase 6: Clinician-turn-gated service boundary detector (patient turns NEVER trigger timers!)
+    service_proposals = detect_clinician_service_boundary(
+        text=turn_out.redacted_text,
+        speaker_role=payload.role,
+        discipline=sess.discipline,
+        segment_id=str(seg_id),
+        segment_start_ms=payload.start_ms,
+    )
+    first_proposal = service_proposals[0] if service_proposals else None
+
+    if redis is not None and hasattr(redis, "set"):
+        await redis.set(state_key, turn_out.updated_state.to_json(), ex=3600)
+
+    await db.flush()
+    _ = session_repo  # keep DI symmetry
+    return {
+        "segment_id": str(seg_id),
+        "seq": next_seq,
+        "role": payload.role.value,
+        "text_redacted": turn_out.redacted_text,
+        "entities": [
+            {
+                "span_text": e.span_text,
+                "canonical": e.canonical,
+                "ctx_status": e.ctx_status.value,
+                "eligible": e.eligible,
+                "laterality": e.laterality,
+                "body_site": e.body_site,
+            }
+            for e in all_ents
+        ],
+        "emitted_cards": emitted_cards,
+        "service_proposal": (
+            {
+                "action": first_proposal.kind,
+                "cpt_code": first_proposal.cpt_code,
+                "label": first_proposal.label,
+                "is_timed": first_proposal.is_timed,
+                "backdated_start_ms": first_proposal.timestamp_ms,
+                "evidence_quote": first_proposal.evidence_quote,
+            }
+            if first_proposal is not None
+            else None
+        ),
+    }

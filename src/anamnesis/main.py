@@ -12,6 +12,7 @@ from typing import Any
 
 import structlog
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
@@ -19,7 +20,16 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from anamnesis import __version__
 from anamnesis.api.middleware import RequestContextMiddleware
 from anamnesis.api.problem import register_problem_handlers
-from anamnesis.api.routers import auth, billing, codes, health, review, sessions, suggestions
+from anamnesis.api.routers import (
+    auth,
+    billing,
+    clinic,
+    codes,
+    health,
+    review,
+    sessions,
+    suggestions,
+)
 from anamnesis.config import Settings, get_settings
 from anamnesis.db.redis import AsyncRedisLike, create_redis_client
 from anamnesis.db.session import create_job_engine, create_oltp_engine
@@ -130,10 +140,18 @@ def create_app(
                 logger.info("anamnesis.shutdown.complete")
 
     app = FastAPI(title="Anamnesis", version=__version__, lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.add_middleware(RequestContextMiddleware)
     register_problem_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(clinic.router)
     app.include_router(sessions.router)
     app.include_router(suggestions.router)
     app.include_router(billing.router)
@@ -145,9 +163,15 @@ def create_app(
     if web_root.exists():
         app.mount("/web", StaticFiles(directory=str(web_root)), name="web")
 
+        @app.get("/", include_in_schema=False)
+        async def landing_showcase_ui() -> FileResponse:
+            return FileResponse(web_root / "landing.html")
+
+        @app.get("/app", include_in_schema=False)
         @app.get("/workspace", include_in_schema=False)
         async def clinician_workspace_ui() -> FileResponse:
-            return FileResponse(web_root / "index.html")
+            target = web_root / "app.html"
+            return FileResponse(target if target.exists() else web_root / "index.html")
 
     return app
 

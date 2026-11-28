@@ -1,0 +1,212 @@
+/* Anamnesis — Clinical Tracing Paper & Kymograph Ink Design System (Zero Cursive, Zero AI Slop) */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600&family=IBM+Plex+Sans:wght@400;500;600&family=Martian+Mono:wght@400;500;600&display=swap");
+
+:root {
+  --surface-paper: #ECEFE8;
+  --surface-card: #F9FAF7;
+  --surface-elevated: #FFFFFF;
+  --surface-tint: #E4E8DF;
+  --surface-rose: #F5E7E1;
+  --grid-line: rgba(186, 134, 122, 0.16);
+
+  --ink-primary: #15171C;
+  --ink-secondary: #3B403A;
+  --ink-muted: #5C625B;
+  --ink-inverse: #F3F5EF;
+
+  --hairline: #D2D6CC;
+  --hairline-strong: #AEB4A8;
+
+  /* Ultra-rare mineral & medical-instrument semantic palette */
+  --skobeloff: #195E5E;
+  --skobeloff-soft: rgba(25, 94, 94, 0.10);
+  --glaucous: #436094;
+  --glaucous-soft: rgba(67, 96, 148, 0.11);
+  --heliotrope: #6E5B82;
+  --heliotrope-soft: rgba(110, 91, 130, 0.11);
+  --sarcoline: #DFB97D;
+  --sarcoline-soft: rgba(223, 185, 125, 0.24);
+  --falu: #8A332D;
+  --falu-soft: rgba(138, 51, 45, 0.11);
+
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+}
+
+[data-theme="dark"] {
+  --surface-paper: #111317;
+  --surface-card: #181B21;
+  --surface-elevated: #20242C;
+  --surface-tint: #252A33;
+  --surface-rose: rgba(138, 51, 45, 0.16);
+  --grid-line: rgba(236, 239, 232, 0.045);
+
+  --ink-primary: #E9ECE4;
+  --ink-secondary: #C3C8BE;
+  --ink-muted: #8E958B;
+  --ink-inverse: #111317;
+
+  --hairline: #2B303A;
+  --hairline-strong: #3F4654;
+
+  --skobeloff: #2E8C8C;
+  --skobeloff-soft: rgba(46, 140, 140, 0.18);
+  --glaucous: #698AC4;
+  --glaucous-soft: rgba(105, 138, 196, 0.18);
+  --heliotrope: #9D88B3;
+  --heliotrope-soft: rgba(157, 136, 179, 0.18);
+  --sarcoline: #E2BE84;
+  --sarcoline-soft: rgba(226, 190, 132, 0.18);
+  --falu: #C95B53;
+  --falu-soft: rgba(201, 91, 83, 0.18);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background-color: var(--surface-paper);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink-primary);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.024em;
+  line-height: 1.15;
+  margin: 0;
+  font-weight: 500;
+}
+
+code, pre, .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, select, textarea {
+  font-family: var(--font-body);
+}
+
+.btn {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-elevated);
+  color: var(--ink-primary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
+}
+
+.btn:hover {
+  border-color: var(--ink-primary);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--skobeloff);
+  border-color: var(--skobeloff);
+  color: #F6F8F5;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.07);
+  border-color: var(--skobeloff);
+}
+
+.btn-danger {
+  background: var(--falu);
+  border-color: var(--falu);
+  color: #F9F5F4;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+.btn-ghost:hover {
+  background: var(--surface-tint);
+  border-color: var(--hairline);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.58rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--hairline);
+  background: var(--surface-card);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+  color: var(--ink-secondary);
+}
+
+.tag-skobeloff {
+  background: var(--skobeloff-soft);
+  border-color: var(--skobeloff);
+  color: var(--skobeloff);
+}
+
+.tag-glaucous {
+  background: var(--glaucous-soft);
+  border-color: var(--glaucous);
+  color: var(--glaucous);
+}
+
+.tag-sarcoline {
+  background: var(--sarcoline-soft);
+  border-color: var(--sarcoline);
+  color: var(--ink-primary);
+}
+
+.tag-falu {
+  background: var(--falu-soft);
+  border-color: var(--falu);
+  color: var(--falu);
+}
+
+.tag-heliotrope {
+  background: var(--heliotrope-soft);
+  border-color: var(--heliotrope);
+  color: var(--heliotrope);
+}
+
+.hidden {
+  display: none !important;
+}
