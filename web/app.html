@@ -12,22 +12,22 @@
   <section id="authViewport" class="auth-stage">
     <div class="auth-atmosphere">
       <div>
-        <a href="/" class="pill" style="background:rgba(255,255,255,0.08);color:#D7E7E2;">&larr; Back to Anamnesis</a>
+        <a href="/" class="pill">&larr; Back to Anamnesis</a>
         <h1>Quiet intelligence at the treatment table.</h1>
         <p>
           Sign in to manage today&rsquo;s schedule, record ambient clinical visits, track each therapy
           activity separately, and sign complete SOAP notes and itemized claims in seconds.
         </p>
         <div class="auth-wave-card">
-          <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#A6B2AC;margin-bottom:0.65rem;">
+          <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--ink-2);margin-bottom:0.55rem;">
             <span>Ambient Clinical Scribe</span>
-            <span style="color:#7CE0C3;font-weight:600;">HIPAA-Ready Privacy</span>
+            <span style="color:var(--emerald);font-weight:600;">HIPAA-Ready Privacy</span>
           </div>
-          <canvas id="authWaveformCanvas" width="460" height="76"></canvas>
+          <canvas id="authWaveformCanvas" width="460" height="64"></canvas>
         </div>
       </div>
 
-      <div style="display:flex;gap:1.25rem;flex-wrap:wrap;font-size:0.8rem;color:#83928B;">
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;font-size:0.8rem;color:var(--ink-3);">
         <span>Automated SOAP Notes</span>
         <span>&bull;</span>
         <span>Private by Design</span>
@@ -38,9 +38,9 @@
 
     <div class="auth-form-side">
       <div class="auth-card">
-        <div style="margin-bottom:1.5rem;">
-          <h2 style="font-size:1.65rem;margin-bottom:0.35rem;">Clinic Sign In</h2>
-          <p style="margin:0;font-size:0.9rem;color:var(--ink-2);">Access your outpatient schedule, encounter room, and charts.</p>
+        <div style="margin-bottom:1.35rem;">
+          <h2 style="font-size:1.5rem;margin-bottom:0.3rem;">Clinic Sign In</h2>
+          <p style="margin:0;font-size:0.88rem;color:var(--ink-2);">Access your schedule, encounter room, and charts.</p>
         </div>
 
         <div class="segmented-tabs">
@@ -67,14 +67,14 @@
               <option value="slp">Speech-Language Pathology (SLP)</option>
             </select>
           </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;min-height:48px;" id="authSubmitBtn">
+          <button type="submit" class="btn btn-primary" style="width:100%;min-height:44px;" id="authSubmitBtn">
             Sign In
           </button>
         </form>
 
-        <div style="margin-top:1.35rem;padding-top:1.15rem;border-top:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+        <div style="margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
           <span style="font-size:0.8rem;color:var(--ink-3);">Exploring Meridian Rehab?</span>
-          <button type="button" class="btn btn-ghost" style="min-height:36px;padding:0 0.8rem;font-size:0.8rem;color:var(--emerald);" id="fillSeededBtn">
+          <button type="button" class="btn btn-ghost" style="min-height:34px;padding:0 0.7rem;font-size:0.8rem;color:var(--emerald);" id="fillSeededBtn">
             Use clinic account
           </button>
         </div>
@@ -88,13 +88,13 @@
       <div>
         <a href="/" class="side-brand">
           <span class="side-brand-dot"></span>
-          <span style="font-family:var(--font-display);font-size:1.2rem;font-weight:700;">Anamnesis</span>
+          <span style="font-size:1.05rem;font-weight:700;">Anamnesis</span>
         </a>
 
         <nav class="side-nav" aria-label="Workspace">
           <button type="button" class="nav-item active" data-view="queue">
             <span class="nav-item-left">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
               <span>Schedule</span>
             </span>
             <span class="nav-count" id="queueCountPill">0</span>
@@ -102,15 +102,15 @@
 
           <button type="button" class="nav-item" data-view="live">
             <span class="nav-item-left">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-              <span>Encounter Room</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              <span>Encounter</span>
             </span>
             <span class="nav-count" id="liveStatusPill">IDLE</span>
           </button>
 
           <button type="button" class="nav-item" data-view="review">
             <span class="nav-item-left">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
               <span>SOAP &amp; Sign-Off</span>
             </span>
             <span class="nav-count" id="unreviewedPill">0</span>
@@ -122,46 +122,54 @@
         <div class="clinician-chip">
           <span class="avatar-circle" id="clinicianAvatar">PT</span>
           <div style="min-width:0;">
-            <div style="font-size:0.86rem;font-weight:600;" id="clinicianBadge">Clinician</div>
-            <div style="font-size:0.74rem;color:var(--ink-3);">Meridian Rehab Clinic</div>
+            <div style="font-size:0.84rem;font-weight:600;" id="clinicianBadge">Clinician</div>
+            <div style="font-size:0.72rem;color:var(--ink-3);">Meridian Rehab</div>
           </div>
         </div>
-        <div style="display:flex;gap:0.4rem;">
-          <button type="button" class="btn btn-ghost" style="flex:1;min-height:38px;font-size:0.8rem;" id="appThemeToggle">Dark</button>
-          <button type="button" class="btn btn-danger" style="flex:1;min-height:38px;font-size:0.8rem;" id="logoutBtn">Sign Out</button>
+        <div style="display:flex;gap:0.35rem;">
+          <button type="button" class="btn btn-ghost" style="flex:1;min-height:34px;font-size:0.78rem;" id="appThemeToggle">Dark</button>
+          <button type="button" class="btn btn-ghost" style="flex:1;min-height:34px;font-size:0.78rem;color:var(--crimson);" id="logoutBtn">Sign Out</button>
         </div>
       </div>
     </aside>
 
     <div class="main-area">
-      <!-- CLEAN PATIENT & TREATMENT TIMELINE HEADER -->
-      <header class="encounter-topbar" aria-label="Active Visit Overview">
-        <div class="clock-pill">
+      <!-- SINGLE SLIM TOP BAR (PATIENT + UNIFIED VISIT RECORDER + ACTIONS) -->
+      <header class="encounter-topbar" aria-label="Active Visit Controls">
+        <div class="topbar-patient">
           <span class="live-orb" id="micIndicator"></span>
-          <div>
-            <div style="font-weight:700;font-size:0.95rem;" id="activeVisitTitle">No Visit Selected</div>
-            <div style="font-size:0.76rem;color:var(--ink-3);" id="activeVisitCaption">Select or start a visit from today&rsquo;s schedule</div>
+          <div style="min-width:0;">
+            <div style="font-weight:600;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="activeVisitTitle">No Visit Selected</div>
+            <div style="font-size:0.74rem;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="activeVisitCaption">Select a visit from today&rsquo;s schedule</div>
           </div>
         </div>
 
-        <div class="ribbon-track" id="kymoRibbonTrack" aria-label="Treatment activity timeline">
-          <span style="padding:0 0.9rem;font-size:0.78rem;color:var(--ink-3);">Hands-on treatment blocks appear here once therapy begins</span>
+        <div class="topbar-recorder" id="topbarRecorder">
+          <button type="button" class="record-pill-btn" id="heroRecordBtn">
+            <span class="rec-dot"></span>
+            <span id="heroRecordLabel">Start Recording</span>
+          </button>
+          <span class="topbar-clock-inline" id="visitRecordingClock" title="Total visit recording time">00:00</span>
+          <canvas id="liveMicWaveform" width="72" height="24"></canvas>
+          <button type="button" class="btn btn-ghost" style="min-height:32px;padding:0 0.65rem;font-size:0.78rem;" id="pauseToggleBtn" disabled>
+            Pause
+          </button>
         </div>
 
         <div class="topbar-controls">
-          <button type="button" class="btn" id="quietToggleBtn" title="Temporarily hide diagnosis suggestions on screen">Privacy Screen (<span id="quietBadge">0</span>)</button>
-          <button type="button" class="btn btn-primary" id="goReviewBtn" disabled>End Visit &amp; Sign Off &rarr;</button>
+          <button type="button" class="btn btn-ghost" style="min-height:34px;font-size:0.8rem;" id="quietToggleBtn">Privacy (<span id="quietBadge">0</span>)</button>
+          <button type="button" class="btn btn-accent" style="min-height:34px;font-size:0.82rem;" id="goReviewBtn" disabled>Sign Off &rarr;</button>
         </div>
       </header>
 
-      <div id="globalBanner" class="toast-bar hidden" style="margin:1rem 1.5rem 0;"></div>
+      <div id="globalBanner" class="toast-bar hidden" style="margin:0.85rem 1.5rem 0;"></div>
 
-      <!-- VIEW 1: SCHEDULE / VISIT QUEUE -->
+      <!-- VIEW 1: SCHEDULE -->
       <section class="stage-view" id="viewQueue">
         <div class="queue-layout">
           <div class="surface-card">
             <div class="card-title-row">
-              <h2>Start a New Visit</h2>
+              <h2>New Visit</h2>
               <span class="pill pill-emerald">HIPAA Private</span>
             </div>
 
@@ -186,16 +194,16 @@
                   <option value="slp">Speech-Language Pathology (SLP)</option>
                 </select>
               </div>
-              <button type="submit" class="btn btn-primary" style="width:100%;min-height:48px;">
+              <button type="submit" class="btn btn-primary" style="width:100%;min-height:44px;">
                 Check In &amp; Confirm Consent
               </button>
             </form>
 
-            <div style="border-top:1px solid var(--line-soft);padding-top:1.1rem;">
-              <div style="font-size:0.84rem;font-weight:600;margin-bottom:0.55rem;">Add New Patient Chart ID</div>
-              <form id="newPatientForm" style="display:flex;gap:0.5rem;">
-                <input type="text" id="newPatientMrn" placeholder="e.g. MRN-88510" required style="flex:1;min-height:42px;padding:0 0.9rem;border-radius:12px;border:1px solid var(--line-med);background:var(--bg-canvas);color:var(--ink-1);" />
-                <button type="submit" class="btn" style="min-height:42px;">Add</button>
+            <div style="border-top:1px solid var(--line-soft);padding-top:1rem;">
+              <div style="font-size:0.82rem;font-weight:600;margin-bottom:0.5rem;">Add Patient Chart ID</div>
+              <form id="newPatientForm" style="display:flex;gap:0.45rem;">
+                <input type="text" id="newPatientMrn" placeholder="e.g. MRN-88510" required style="flex:1;min-height:38px;padding:0 0.85rem;border-radius:10px;border:1px solid var(--line-med);background:var(--bg-canvas);color:var(--ink-1);font-size:0.86rem;" />
+                <button type="submit" class="btn" style="min-height:38px;">Add</button>
               </form>
             </div>
           </div>
@@ -203,293 +211,203 @@
           <div class="surface-card">
             <div class="card-title-row">
               <h2>Today&rsquo;s Schedule</h2>
-              <button type="button" class="btn btn-ghost" style="min-height:36px;font-size:0.82rem;" id="refreshQueueBtn">Refresh</button>
+              <button type="button" class="btn btn-ghost" style="min-height:32px;font-size:0.8rem;" id="refreshQueueBtn">Refresh</button>
             </div>
             <div class="encounter-list" id="sessionsListContainer"></div>
           </div>
         </div>
       </section>
 
-      <!-- VIEW 2: ENCOUNTER ROOM -->
+      <!-- VIEW 2: CALM, SPACIOUS ENCOUNTER ROOM -->
       <section class="stage-view hidden" id="viewLive">
-        <!-- 4-STEP VISIT JOURNEY BAR -->
-        <div class="visit-journey-bar" id="visitJourneyBar" aria-label="Visit Progress">
-          <div class="journey-step active" id="step1Record">
-            <span class="step-num">1</span>
-            <span>Listen &amp; Record</span>
-          </div>
-          <div class="journey-step" id="step2Diagnose">
-            <span class="step-num">2</span>
-            <span>Review Findings</span>
-          </div>
-          <div class="journey-step" id="step3Activity">
-            <span class="step-num">3</span>
-            <span>Track Therapy Time</span>
-          </div>
-          <div class="journey-step" id="step4Sign">
-            <span class="step-num">4</span>
-            <span>SOAP Note &amp; Sign-Off</span>
-          </div>
-        </div>
-
-        <!-- DUAL INDEPENDENT TIMERS: VISIT RECORDING vs SPECIFIC TREATMENT ACTIVITY -->
-        <div class="dual-timer-deck">
-          <!-- TIMER 1: TOTAL VISIT RECORDING -->
-          <div class="timer-card timer-card-obsidian" id="visitRecorderCard">
-            <div class="timer-card-head">
-              <div style="min-width:0;">
-                <div class="timer-eyebrow">VISIT RECORDING</div>
-                <div class="timer-sub-note">Captures full conversation &mdash; stopping ends visit &amp; drafts SOAP note</div>
+        <div class="encounter-split">
+          <!-- LEFT (62%): CLEAN LIVE TRANSCRIPT DOCUMENT -->
+          <div class="surface-card transcript-sheet">
+            <div style="display:flex;flex-direction:column;gap:0.9rem;flex:1;">
+              <div class="card-title-row">
+                <div>
+                  <h2>Transcript</h2>
+                  <p class="card-subtitle" id="pipelineActivityText">Press Start Recording above to listen. Stopping ends the visit and drafts your SOAP note.</p>
+                </div>
+                <span class="pill" id="wsStateTag">Ready</span>
               </div>
-              <span class="pill" id="asrStatusPill" style="background:rgba(124,224,195,0.16);color:#7CE0C3;flex-shrink:0;">Ready to Listen</span>
+
+              <div id="speakerPromptBanner" class="proposal-banner hidden"></div>
+
+              <div class="conversation-stream" id="liveTranscriptFeed"></div>
             </div>
 
-            <div class="recorder-main-row">
-              <button type="button" class="record-hero-btn" id="heroRecordBtn">
-                <span class="rec-dot"></span>
-                <span id="heroRecordLabel">Start Recording</span>
-              </button>
-
-              <div class="stopwatch-block">
-                <div class="stopwatch-value" id="visitRecordingClock">00:00</div>
-                <div class="stopwatch-caption" id="recordingStateCaption">Ready</div>
-              </div>
-
-              <div class="voice-meter-box">
-                <canvas id="liveMicWaveform" width="220" height="40"></canvas>
-                <span class="voice-meter-label" id="micLevelLabel">Idle</span>
-              </div>
-            </div>
-
-            <div class="recorder-footer-row">
-              <button type="button" class="btn btn-dark-outline" id="pauseToggleBtn" disabled>
-                Pause Visit
-              </button>
-              <span class="recorder-helper" id="pipelineActivityText">
-                Press Start Recording to listen. Stopping recording takes you straight to your SOAP note &amp; bill.
-              </span>
-            </div>
-          </div>
-
-          <!-- TIMER 2: SEPARATE TREATMENT ACTIVITY TIMER -->
-          <div class="timer-card timer-card-activity" id="activityTimerCard">
-            <div class="timer-card-head">
-              <div style="min-width:0;">
-                <div class="timer-eyebrow" style="color:var(--emerald);">TREATMENT ACTIVITY TIMER</div>
-                <div class="timer-sub-note" style="color:var(--ink-3);">Separate timer for billable therapy &mdash; switching stops previous automatically</div>
-              </div>
-              <span class="pill pill-emerald" id="payerRuleBadge" style="flex-shrink:0;">Medicare 8-Min</span>
-            </div>
-
-            <div class="activity-main-row">
-              <div style="min-width:0;">
-                <div class="activity-current-name" id="activeActivityName">No activity running</div>
-                <div class="activity-current-meta" id="activeActivityMeta">Select a therapy activity below when hands-on care begins</div>
-              </div>
-
-              <div class="stopwatch-block activity-stopwatch">
-                <div class="stopwatch-value" id="activeActivityClock">00:00</div>
-                <div class="stopwatch-caption" id="activeActivityState">Idle</div>
-              </div>
-            </div>
-
-            <div class="activity-quick-pills" id="serviceDeck">
-              <button type="button" class="activity-pill-btn service-pad" data-cpt="97110" data-label="Therapeutic Exercise">
-                <span>Exercise <span class="mono">97110</span></span>
-                <span class="pad-timer mono" data-pad-clock="97110">00:00</span>
-              </button>
-              <button type="button" class="activity-pill-btn service-pad" data-cpt="97140" data-label="Manual Therapy">
-                <span>Manual <span class="mono">97140</span></span>
-                <span class="pad-timer mono" data-pad-clock="97140">00:00</span>
-              </button>
-              <button type="button" class="activity-pill-btn service-pad" data-cpt="97116" data-label="Gait Training">
-                <span>Gait <span class="mono">97116</span></span>
-                <span class="pad-timer mono" data-pad-clock="97116">00:00</span>
-              </button>
-              <button type="button" class="activity-pill-btn service-pad" data-cpt="97530" data-label="Therapeutic Activities">
-                <span>Activities <span class="mono">97530</span></span>
-                <span class="pad-timer mono" data-pad-clock="97530">00:00</span>
-              </button>
-            </div>
-
-            <div class="activity-footer-row">
-              <div class="activity-totals-inline">
-                <span>Billed Time: <strong id="liveNetMin">0m</strong></span>
-                <span>&middot;</span>
-                <span>Units: <strong id="liveTotalUnits">0</strong></span>
-              </div>
-              <div style="display:flex;gap:0.4rem;align-items:center;">
-                <button type="button" class="btn btn-danger hidden" style="min-height:34px;padding:0 0.85rem;font-size:0.78rem;" id="stopActiveSvcBtn">
-                  Stop Activity
-                </button>
-                <button type="button" class="btn btn-ghost" style="min-height:34px;padding:0 0.7rem;font-size:0.76rem;" id="openEditSvcBtn">Edit Times</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- CLEAN 2-COLUMN CLINICAL WORKSPACE -->
-        <div class="sanctuary-grid">
-          <!-- LEFT: LIVE CONVERSATION -->
-          <div class="surface-card">
-            <div class="card-title-row">
-              <div style="min-width:0;">
-                <h2>Live Conversation</h2>
-                <p class="card-subtitle">Real-time dialogue transcript. Tap Doctor or Patient on any message to adjust speaker.</p>
-              </div>
-              <span class="pill" id="wsStateTag" style="flex-shrink:0;">Ready</span>
-            </div>
-
-            <div id="speakerPromptBanner" class="proposal-banner hidden"></div>
-
-            <div class="conversation-stream" id="liveTranscriptFeed"></div>
-
-            <!-- CLEAN MANUAL NOTE ENTRY -->
             <form id="utteranceForm" class="composer-shell">
               <div class="composer-input-row">
                 <select id="uttRole" aria-label="Speaker">
                   <option value="patient">Patient</option>
                   <option value="clinician">Doctor</option>
                 </select>
-                <input type="text" id="uttText" placeholder="Add a spoken note or clinical observation..." required />
-                <button type="submit" class="btn btn-primary" style="min-height:42px;padding:0 1rem;">Add</button>
+                <input type="text" id="uttText" placeholder="Add a manual note or spoken observation..." required />
+                <button type="submit" class="btn btn-primary" style="min-height:40px;padding:0 0.95rem;">Add</button>
               </div>
             </form>
           </div>
 
-          <!-- RIGHT: REAL-TIME FINDINGS & DIAGNOSES -->
-          <div class="surface-card">
-            <div class="card-title-row">
-              <div style="min-width:0;">
-                <h2>Detected Findings &amp; Diagnoses</h2>
-                <p class="card-subtitle">Updated continuously as you speak &mdash; even while a therapy timer is running.</p>
+          <!-- RIGHT (38%): SEPARATE ACTIVITY TIMER + DETECTED DIAGNOSES -->
+          <div class="encounter-rail">
+            <!-- SEPARATE TREATMENT ACTIVITY TIMER -->
+            <div class="surface-card" id="activityTimerCard">
+              <div class="activity-timer-head">
+                <div style="min-width:0;">
+                  <div style="font-size:0.72rem;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.05em;">Activity Timer (Separate)</div>
+                  <div style="font-weight:600;font-size:0.98rem;margin-top:0.15rem;" id="activeActivityName">No activity running</div>
+                  <div style="font-size:0.76rem;color:var(--ink-3);" id="activeActivityMeta">Tap an activity below when therapy begins</div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                  <div class="activity-big-clock" id="activeActivityClock">00:00</div>
+                  <div style="font-size:0.72rem;color:var(--ink-3);" id="payerRuleBadge">Medicare 8-Min</div>
+                </div>
               </div>
-              <span class="pill pill-emerald" id="dxCountPill" style="flex-shrink:0;">0 detected</span>
+
+              <div id="serviceProposalBanner" class="proposal-banner hidden"></div>
+
+              <div class="activity-quick-pills" id="serviceDeck">
+                <button type="button" class="activity-pill-btn service-pad" data-cpt="97110">
+                  <span>Exercise <span class="mono" style="opacity:0.75;">97110</span></span>
+                  <span class="pad-timer mono" data-pad-clock="97110">00:00</span>
+                </button>
+                <button type="button" class="activity-pill-btn service-pad" data-cpt="97140">
+                  <span>Manual <span class="mono" style="opacity:0.75;">97140</span></span>
+                  <span class="pad-timer mono" data-pad-clock="97140">00:00</span>
+                </button>
+                <button type="button" class="activity-pill-btn service-pad" data-cpt="97116">
+                  <span>Gait <span class="mono" style="opacity:0.75;">97116</span></span>
+                  <span class="pad-timer mono" data-pad-clock="97116">00:00</span>
+                </button>
+                <button type="button" class="activity-pill-btn service-pad" data-cpt="97530">
+                  <span>Activities <span class="mono" style="opacity:0.75;">97530</span></span>
+                  <span class="pad-timer mono" data-pad-clock="97530">00:00</span>
+                </button>
+              </div>
+
+              <div class="activity-meta-foot">
+                <span>Billed: <strong id="liveNetMin">0m</strong> &middot; <strong id="liveTotalUnits">0</strong> units</span>
+                <div style="display:flex;gap:0.35rem;">
+                  <button type="button" class="btn btn-danger hidden" style="min-height:30px;padding:0 0.7rem;font-size:0.76rem;" id="stopActiveSvcBtn">Stop</button>
+                  <button type="button" class="btn btn-ghost" style="min-height:30px;padding:0 0.6rem;font-size:0.76rem;" id="openEditSvcBtn">Edit</button>
+                </div>
+              </div>
             </div>
 
-            <div id="serviceProposalBanner" class="proposal-banner hidden"></div>
-
-            <div class="dx-stack" id="liveCardsList"></div>
-
-            <div style="border-top:1px solid var(--line-soft);padding-top:1rem;margin-top:0.25rem;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.55rem;">
-                <span style="font-size:0.84rem;font-weight:600;color:var(--ink-1);">Current Therapy Summary</span>
-                <span style="font-size:0.76rem;color:var(--ink-3);" id="liveNcciBox">No overlapping timers</span>
+            <!-- DETECTED DIAGNOSES -->
+            <div class="surface-card">
+              <div class="card-title-row">
+                <div>
+                  <h2>Detected Diagnoses</h2>
+                  <p class="card-subtitle">Updates automatically while you talk &mdash; ruled-out symptoms excluded.</p>
+                </div>
+                <span class="pill pill-emerald" id="dxCountPill">0</span>
               </div>
-              <div class="billing-line-cards" id="liveBillingLines"></div>
-              <div id="liveTieBox" class="proposal-banner hidden" style="margin-top:0.65rem;">
+              <div class="dx-stack" id="liveCardsList"></div>
+
+              <div id="liveTieBox" class="proposal-banner hidden">
                 <span id="liveTieLabel">Remainder tie detected</span>
-                <button type="button" class="btn btn-primary" style="min-height:36px;font-size:0.78rem;" id="swapTieApiBtn">Swap Priority</button>
+                <button type="button" class="btn btn-primary" style="min-height:32px;font-size:0.76rem;" id="swapTieApiBtn">Swap Priority</button>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- VIEW 3: INTERACTIVE SOAP NOTE, DETECTED FINDINGS & ITEMIZED BILL SIGN-OFF -->
+      <!-- VIEW 3: SERENE EDITORIAL SOAP NOTE, DETECTED FINDINGS & ITEMIZED BILL -->
       <section class="stage-view hidden" id="viewReview">
-        <!-- EXECUTIVE VISIT SUMMARY BANNER -->
-        <div class="signoff-hero-card">
-          <div class="signoff-hero-left">
-            <span class="pill" style="background:rgba(124,224,195,0.16);color:#7CE0C3;margin-bottom:0.55rem;" id="signoffStatusPill">Ready for Clinician Review</span>
-            <h2 style="font-size:1.75rem;margin:0;color:#FAF9F6;" id="signoffChiefHeadline">Clinical Visit Summary &amp; Sign-Off</h2>
-            <p style="margin:0.3rem 0 0;font-size:0.88rem;color:#A8B7B0;" id="signoffVisitMeta">Review your drafted SOAP note, confirmed diagnoses, and itemized bill before signing.</p>
+        <div class="signoff-header-card">
+          <div style="min-width:0;flex:1 1 280px;">
+            <span class="pill pill-emerald" id="signoffStatusPill" style="margin-bottom:0.45rem;">Ready for Review</span>
+            <h2 style="font-size:1.35rem;margin:0;" id="signoffChiefHeadline">Clinical Visit Summary &amp; Sign-Off</h2>
+            <p style="margin:0.25rem 0 0;font-size:0.84rem;color:var(--ink-2);" id="signoffVisitMeta">Review your drafted SOAP note, confirmed diagnoses, and itemized bill.</p>
           </div>
-          <div class="signoff-hero-kpis">
-            <div class="signoff-kpi-tile">
+          <div class="signoff-kpis">
+            <div class="signoff-kpi">
               <span>Visit Time</span>
               <strong id="soVisitDur">00:00</strong>
             </div>
-            <div class="signoff-kpi-tile">
+            <div class="signoff-kpi">
               <span>Billed Therapy</span>
               <strong id="soBilledMin">0m</strong>
             </div>
-            <div class="signoff-kpi-tile">
-              <span>Billable Units</span>
+            <div class="signoff-kpi">
+              <span>Units</span>
               <strong id="soTotalUnits">0</strong>
             </div>
-            <div class="signoff-kpi-tile accent">
-              <span>Est. Claim Bill</span>
+            <div class="signoff-kpi accent">
+              <span>Est. Bill</span>
               <strong id="soEstTotal">$0.00</strong>
             </div>
           </div>
         </div>
 
-        <!-- 2-COLUMN INTERACTIVE SIGN-OFF WORKSPACE -->
         <div class="signoff-grid">
-          <!-- LEFT COLUMN: INTERACTIVE EDITABLE SOAP NOTE CARDS -->
+          <!-- LEFT: COHESIVE EDITABLE SOAP NOTE -->
           <div class="surface-card">
             <div class="card-title-row">
               <div>
-                <h2>Clinical SOAP Note</h2>
-                <p class="card-subtitle">Drafted directly from today&rsquo;s visit conversation &mdash; click any section to refine before signing.</p>
+                <h2>SOAP Note</h2>
+                <p class="card-subtitle">Click any section to refine before signing.</p>
               </div>
-              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
-                <button type="button" class="btn btn-ghost" style="min-height:36px;font-size:0.8rem;" id="copySoapBtn">Copy Note</button>
-                <button type="button" class="btn" style="min-height:36px;font-size:0.8rem;" id="regenerateSoapBtn">Regenerate</button>
+              <div style="display:flex;gap:0.4rem;">
+                <button type="button" class="btn btn-ghost" style="min-height:32px;font-size:0.78rem;" id="copySoapBtn">Copy</button>
+                <button type="button" class="btn" style="min-height:32px;font-size:0.78rem;" id="regenerateSoapBtn">Regenerate</button>
               </div>
             </div>
 
             <div id="soapLoadingBar" class="soap-loading-banner hidden">
               <span class="pulse-dot"></span>
-              <span>Drafting structured SOAP note from your visit conversation...</span>
+              <span>Drafting clinical SOAP note from today&rsquo;s visit...</span>
             </div>
 
             <div class="soap-cards-stack">
-              <div class="soap-section-card soap-s">
+              <div class="soap-section-card">
                 <div class="soap-card-head">
                   <span class="soap-letter">S</span>
-                  <div>
-                    <strong>Subjective</strong>
-                    <span>Patient history, symptoms &amp; pertinent negatives</span>
-                  </div>
+                  <strong>Subjective</strong>
+                  <span>History &amp; pertinent negatives</span>
                 </div>
                 <textarea id="soapSubjective" class="soap-textarea" rows="4" placeholder="Patient-reported symptoms and history..."></textarea>
               </div>
 
-              <div class="soap-section-card soap-o">
+              <div class="soap-section-card">
                 <div class="soap-card-head">
                   <span class="soap-letter">O</span>
-                  <div>
-                    <strong>Objective</strong>
-                    <span>Clinical observations &amp; skilled therapy delivered</span>
-                  </div>
+                  <strong>Objective</strong>
+                  <span>Observations &amp; skilled therapy delivered</span>
                 </div>
                 <textarea id="soapObjective" class="soap-textarea" rows="3" placeholder="Objective clinical findings and timed interventions..."></textarea>
               </div>
 
-              <div class="soap-section-card soap-a">
+              <div class="soap-section-card">
                 <div class="soap-card-head">
                   <span class="soap-letter">A</span>
-                  <div>
-                    <strong>Assessment</strong>
-                    <span>Clinical impression &amp; medical necessity</span>
-                  </div>
+                  <strong>Assessment</strong>
+                  <span>Clinical impression &amp; medical necessity</span>
                 </div>
                 <textarea id="soapAssessment" class="soap-textarea" rows="3" placeholder="Clinical synthesis and diagnostic assessment..."></textarea>
               </div>
 
-              <div class="soap-section-card soap-p">
+              <div class="soap-section-card">
                 <div class="soap-card-head">
                   <span class="soap-letter">P</span>
-                  <div>
-                    <strong>Plan</strong>
-                    <span>Next-visit goals, home program &amp; progression</span>
-                  </div>
+                  <strong>Plan</strong>
+                  <span>Goals, home program &amp; follow-up</span>
                 </div>
-                <textarea id="soapPlan" class="soap-textarea" rows="3" placeholder="Ongoing plan of care and follow-up..."></textarea>
+                <textarea id="soapPlan" class="soap-textarea" rows="3" placeholder="Ongoing plan of care..."></textarea>
               </div>
             </div>
           </div>
 
-          <!-- RIGHT COLUMN: DETECTED DIAGNOSES + ITEMIZED BILL + DIGITAL SIGN-OFF -->
+          <!-- RIGHT: CONFIRMED DIAGNOSES + ITEMIZED BILL + SIGN-OFF -->
           <div class="signoff-right-stack">
-            <!-- INTERACTIVE CARD 1: WHAT WAS DETECTED (DIAGNOSES & RULED-OUT SYMPTOMS) -->
             <div class="surface-card">
               <div class="card-title-row">
                 <div>
                   <h2>Confirmed Diagnoses</h2>
-                  <p class="card-subtitle">Verify detected ICD-10 diagnoses and set the primary code for the claim.</p>
+                  <p class="card-subtitle">Verify detected codes or add another diagnosis.</p>
                 </div>
                 <span class="pill pill-emerald" id="soDxCountPill">0 active</span>
               </div>
@@ -497,82 +415,68 @@
               <div id="signoffDiagnosesList" class="dx-stack"></div>
 
               <div id="signoffDeniedWrap" class="denied-summary-box hidden">
-                <div style="font-size:0.74rem;font-weight:700;color:var(--crimson);letter-spacing:0.04em;text-transform:uppercase;margin-bottom:0.35rem;">
-                  Ruled Out During Visit (Excluded from Claim)
-                </div>
+                <div style="font-size:0.72rem;font-weight:600;color:var(--crimson);margin-bottom:0.35rem;">Ruled Out During Visit (Excluded)</div>
                 <div id="signoffDeniedChips" style="display:flex;flex-wrap:wrap;gap:0.35rem;"></div>
               </div>
 
-              <div style="border-top:1px solid var(--line-soft);padding-top:0.9rem;">
-                <div style="display:flex;gap:0.45rem;">
-                  <input type="text" id="codeSearchInput" placeholder="Search &amp; add another ICD-10 diagnosis (e.g. knee, shoulder, back)" style="flex:1;min-height:42px;padding:0 0.95rem;border-radius:12px;border:1px solid var(--line-med);background:var(--bg-canvas);color:var(--ink-1);font-size:0.86rem;" />
-                  <button type="button" class="btn" style="min-height:42px;" id="codeSearchBtn">Search</button>
+              <div style="border-top:1px solid var(--line-soft);padding-top:0.8rem;">
+                <div style="display:flex;gap:0.4rem;">
+                  <input type="text" id="codeSearchInput" placeholder="Search ICD-10 diagnosis (e.g. knee, shoulder, back)" style="flex:1;min-height:38px;padding:0 0.85rem;border-radius:10px;border:1px solid var(--line-med);background:var(--bg-canvas);color:var(--ink-1);font-size:0.84rem;" />
+                  <button type="button" class="btn" style="min-height:38px;" id="codeSearchBtn">Search</button>
                 </div>
-                <div id="codeSearchResults" class="dx-stack" style="margin-top:0.65rem;"></div>
+                <div id="codeSearchResults" class="dx-stack" style="margin-top:0.6rem;"></div>
               </div>
             </div>
 
-            <!-- INTERACTIVE CARD 2: ITEMIZED INSURANCE BILL -->
             <div class="surface-card">
               <div class="card-title-row">
                 <div>
                   <h2>Itemized Insurance Bill</h2>
-                  <p class="card-subtitle" id="soBillPayerSubtitle">Calculated automatically from confirmed one-on-one therapy time.</p>
+                  <p class="card-subtitle" id="soBillPayerSubtitle">Calculated from confirmed one-on-one therapy minutes.</p>
                 </div>
-                <span class="pill pill-terracotta" id="soBillRuleBadge">Medicare 8-Min</span>
+                <span class="pill" id="soBillRuleBadge">Medicare 8-Min</span>
               </div>
 
               <div id="signoffBillLines" class="invoice-lines-stack"></div>
 
               <div class="invoice-total-bar">
                 <div>
-                  <div style="font-size:0.76rem;color:var(--ink-3);">Estimated Claim Reimbursement</div>
-                  <div style="font-size:0.82rem;color:var(--ink-2);" id="soBillUnitSummary">0 billable units across 0 minutes</div>
+                  <div style="font-size:0.74rem;color:var(--ink-2);">Estimated Claim Total</div>
+                  <div style="font-size:0.78rem;color:var(--ink-3);" id="soBillUnitSummary">0 units across 0 minutes</div>
                 </div>
                 <div class="invoice-grand-total" id="soBillGrandTotal">$0.00</div>
               </div>
             </div>
 
-            <!-- INTERACTIVE CARD 3: DIGITAL SIGN-OFF (ZERO RAW JSON!) -->
             <div class="surface-card" id="signoffActionCard">
               <div class="card-title-row">
                 <h2>Clinician Sign-Off</h2>
-                <span class="pill pill-emerald">Digital Attestation</span>
               </div>
 
-              <label style="display:flex;align-items:flex-start;gap:0.75rem;font-size:0.88rem;color:var(--ink-2);cursor:pointer;line-height:1.5;">
-                <input type="checkbox" id="attestCheck" style="margin-top:4px;accent-color:var(--emerald);width:18px;height:18px;flex-shrink:0;" />
-                <span>I confirm that this SOAP note, the selected diagnoses, and the one-on-one therapy minutes accurately reflect the care delivered during this visit.</span>
+              <label style="display:flex;align-items:flex-start;gap:0.65rem;font-size:0.86rem;color:var(--ink-2);cursor:pointer;line-height:1.5;">
+                <input type="checkbox" id="attestCheck" style="margin-top:3px;accent-color:var(--emerald);width:16px;height:16px;flex-shrink:0;" />
+                <span>I confirm that this SOAP note, the selected diagnoses, and the timed therapy services accurately reflect care delivered.</span>
               </label>
 
-              <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
-                <button type="button" class="btn btn-primary" style="flex:1;min-height:50px;font-size:0.95rem;" id="finalizeBtn">
-                  Sign Chart &amp; Submit Claim
-                </button>
-              </div>
+              <button type="button" class="btn btn-accent" style="width:100%;min-height:46px;font-size:0.92rem;" id="finalizeBtn">
+                Sign Chart &amp; Submit Claim
+              </button>
             </div>
 
-            <!-- SIGNED RECEIPT CARD (REPLACES RAW JSON COMPLETELY!) -->
             <div class="signed-receipt-card hidden" id="signedReceiptCard">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
-                <span class="pill" style="background:rgba(124,224,195,0.2);color:#7CE0C3;">✓ Signed &amp; Finalized</span>
-                <span class="mono" style="font-size:0.76rem;color:#9BB0A7;" id="receiptRefId">Claim #1</span>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.65rem;margin-bottom:0.7rem;">
+                <span class="pill pill-emerald">✓ Signed &amp; Finalized</span>
+                <span class="mono" style="font-size:0.74rem;color:var(--ink-3);" id="receiptRefId">Claim #1</span>
               </div>
-              <h3 style="margin:0 0 0.35rem;font-size:1.3rem;color:#FAF9F6;">Visit Chart Locked &amp; Claim Ready</h3>
-              <p style="margin:0 0 1rem;font-size:0.86rem;color:#B8C7C0;" id="receiptSummaryText">
-                Signed by treating clinician and sealed for billing submission.
+              <h3 style="margin:0 0 0.25rem;font-size:1.15rem;">Visit Chart Locked &amp; Claim Ready</h3>
+              <p style="margin:0 0 0.9rem;font-size:0.84rem;color:var(--ink-2);" id="receiptSummaryText">
+                Signed by treating clinician and ready for billing submission.
               </p>
               <div class="receipt-meta-grid" id="receiptMetaGrid"></div>
-              <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:1.1rem;">
-                <button type="button" class="btn btn-primary" style="min-height:44px;background:var(--emerald-bright);color:#08120F;" id="printChartBtn">
-                  Print Visit Chart
-                </button>
-                <button type="button" class="btn btn-dark-outline" style="min-height:44px;" id="downloadCapsuleBtn">
-                  Export Billing File
-                </button>
-                <button type="button" class="btn btn-dark-outline" style="min-height:44px;" id="backToScheduleBtn">
-                  Back to Schedule &rarr;
-                </button>
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:1rem;">
+                <button type="button" class="btn btn-primary" id="printChartBtn">Print Chart</button>
+                <button type="button" class="btn" id="downloadCapsuleBtn">Export File</button>
+                <button type="button" class="btn btn-ghost" id="backToScheduleBtn">Back to Schedule &rarr;</button>
               </div>
             </div>
           </div>
@@ -581,13 +485,13 @@
     </div>
   </div>
 
-  <!-- CONSENT GATE MODAL -->
+  <!-- CONSENT MODAL -->
   <div id="consentModal" class="modal-overlay hidden">
     <div class="modal-card">
-      <span class="pill pill-terracotta" style="margin-bottom:0.75rem;">Patient Consent</span>
-      <h2 style="font-size:1.45rem;margin-bottom:0.5rem;">Confirm Patient Consent</h2>
-      <p style="font-size:0.9rem;color:var(--ink-2);margin:0 0 1.25rem;">
-        Confirm the patient agrees to ambient documentation and verify their insurance plan before opening the encounter room.
+      <span class="pill pill-emerald" style="margin-bottom:0.65rem;">Patient Consent</span>
+      <h2 style="font-size:1.3rem;margin-bottom:0.4rem;">Confirm Patient Consent</h2>
+      <p style="font-size:0.88rem;color:var(--ink-2);margin:0 0 1.15rem;">
+        Confirm the patient agrees to ambient visit documentation and verify their insurance plan.
       </p>
       <div class="field">
         <label for="consentPayerSelect">Insurance Plan</label>
@@ -600,9 +504,9 @@
           <option value="signed_intake_form">Signed clinic intake form</option>
         </select>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:0.55rem;margin-top:1.35rem;">
+      <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1.15rem;">
         <button type="button" class="btn btn-ghost" id="cancelConsentBtn">Cancel</button>
-        <button type="button" class="btn btn-primary" id="confirmConsentBtn">Confirm &amp; Enter Room</button>
+        <button type="button" class="btn btn-primary" id="confirmConsentBtn">Confirm &amp; Open Room</button>
       </div>
     </div>
   </div>
@@ -610,13 +514,12 @@
   <!-- TIME ADJUSTMENT MODAL -->
   <div id="editSvcModal" class="modal-overlay hidden">
     <div class="modal-card">
-      <span class="pill pill-emerald" style="margin-bottom:0.75rem;">Time Adjustment</span>
-      <h2 style="font-size:1.45rem;margin-bottom:1rem;">Edit Therapy Activity Time</h2>
+      <h2 style="font-size:1.25rem;margin-bottom:1rem;">Edit Therapy Activity Time</h2>
       <div class="field">
         <label for="editSvcSelect">Therapy activity</label>
         <select id="editSvcSelect"></select>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
         <div class="field">
           <label for="editStartMin">Start minute</label>
           <input type="number" id="editStartMin" min="0" value="0" />
@@ -630,7 +533,7 @@
         <label for="editReasonInput">Reason for adjustment</label>
         <input type="text" id="editReasonInput" placeholder="e.g. Adjusted start to match exercise start" />
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:0.55rem;margin-top:1.25rem;">
+      <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1.1rem;">
         <button type="button" class="btn btn-ghost" id="cancelEditSvcBtn">Cancel</button>
         <button type="button" class="btn btn-primary" id="saveEditSvcBtn">Save Time</button>
       </div>

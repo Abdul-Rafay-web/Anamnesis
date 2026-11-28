@@ -91,8 +91,8 @@ function startWaveformAnimation() {
 
       ctx.fillStyle =
         i > bars * 0.62 && i < bars * 0.8
-          ? "rgba(224, 114, 74, 0.92)"
-          : "rgba(124, 224, 195, 0.82)";
+          ? "rgba(15, 106, 107, 0.92)"
+          : "rgba(15, 106, 107, 0.34)";
 
       ctx.beginPath();
       ctx.roundRect(x, mid - barH / 2, barW, barH, 99);

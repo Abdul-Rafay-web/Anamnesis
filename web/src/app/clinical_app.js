@@ -134,7 +134,7 @@ function startAuthWaveform() {
         Math.abs(Math.sin(phase + i * 0.3) * 0.65 + Math.cos(phase * 1.3 - i * 0.2) * 0.35) * env,
       );
       const bh = Math.max(6, amp * (h - 14));
-      ctx.fillStyle = i > 26 && i < 33 ? "rgba(224, 114, 74, 0.85)" : "rgba(124, 224, 195, 0.72)";
+      ctx.fillStyle = i > 26 && i < 33 ? "rgba(15, 106, 107, 0.88)" : "rgba(15, 106, 107, 0.32)";
       ctx.beginPath();
       ctx.roundRect(i * gap + 2, mid - bh / 2, Math.max(3, gap * 0.45), bh, 99);
       ctx.fill();
@@ -155,34 +155,28 @@ function startLiveMicWaveformLoop() {
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    const bars = 28;
+    const bars = 12;
     const gap = w / bars;
     const mid = h / 2;
 
     if (appState.isRecording && appState.analyserNode && !appState.paused) {
       appState.analyserNode.getByteFrequencyData(freqBuf);
-      let energy = 0;
       for (let i = 0; i < bars; i++) {
-        const raw = freqBuf[i % freqBuf.length] / 255.0;
-        energy += raw;
-        const bh = Math.max(4, raw * (h - 6));
-        ctx.fillStyle = raw > 0.55 ? "#E0724A" : "#7CE0C3";
+        const raw = freqBuf[(i * 2) % freqBuf.length] / 255.0;
+        const bh = Math.max(3, raw * (h - 4));
+        ctx.fillStyle = raw > 0.55 ? "#DC2626" : "#0F6A6B";
         ctx.beginPath();
-        ctx.roundRect(i * gap + 1.5, mid - bh / 2, Math.max(3, gap * 0.52), bh, 99);
+        ctx.roundRect(i * gap + 1.5, mid - bh / 2, Math.max(2.5, gap * 0.5), bh, 99);
         ctx.fill();
       }
-      const lvl = document.getElementById("micLevelLabel");
-      if (lvl) lvl.textContent = energy / bars > 0.05 ? "Voice" : "Listening";
       requestAnimationFrame(draw);
     } else {
       for (let i = 0; i < bars; i++) {
-        ctx.fillStyle = "rgba(142, 161, 152, 0.3)";
+        ctx.fillStyle = "rgba(148, 163, 184, 0.45)";
         ctx.beginPath();
-        ctx.roundRect(i * gap + 1.5, mid - 2, Math.max(3, gap * 0.52), 4, 99);
+        ctx.roundRect(i * gap + 1.5, mid - 1.5, Math.max(2.5, gap * 0.5), 3, 99);
         ctx.fill();
       }
-      const lvl = document.getElementById("micLevelLabel");
-      if (lvl) lvl.textContent = appState.paused ? "Paused" : "Idle";
     }
   }
   requestAnimationFrame(draw);
@@ -362,27 +356,17 @@ function syncRecordButtonsUi() {
 
   if (appState.isRecording) {
     heroBtn?.classList.add("recording");
-    if (heroLbl) heroLbl.textContent = "End Visit & Draft SOAP";
+    if (heroLbl) heroLbl.textContent = "End Visit";
     if (tag) {
       tag.textContent = "Listening";
       tag.className = "pill pill-terracotta";
     }
-    if (asrPill) {
-      asrPill.textContent = "● Ambient Listening";
-      asrPill.style.background = "rgba(224, 114, 74, 0.25)";
-      asrPill.style.color = "#FFD3C2";
-    }
   } else {
     heroBtn?.classList.remove("recording");
-    if (heroLbl) heroLbl.textContent = appState.visitRecordingMs > 0 ? "Resume Recording" : "Start Recording";
+    if (heroLbl) heroLbl.textContent = appState.visitRecordingMs > 0 ? "Resume" : "Start Recording";
     if (tag) {
       tag.textContent = "Ready";
       tag.className = "pill";
-    }
-    if (asrPill) {
-      asrPill.textContent = "Ready to Listen";
-      asrPill.style.background = "rgba(124, 224, 195, 0.16)";
-      asrPill.style.color = "#7CE0C3";
     }
   }
   updateDualTimersUi();
