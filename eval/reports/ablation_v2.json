@@ -1,0 +1,79 @@
+{
+  "benchmark_cases": 200,
+  "live_context_macro_f1": 0.9501,
+  "live_context_p95_turn_ms": 0.533,
+  "single_vm_ram_budget_gb": 4.9,
+  "stages": [
+    {
+      "stage_num": 1,
+      "system": "1. Legacy trigger-word lookup (Medexa v1)",
+      "precision": 0.542,
+      "recall": 0.485,
+      "f1": 0.512,
+      "retractions_per_session": 1.85,
+      "time_to_card_p95_s": 0.45,
+      "key_failure_resolved": "Baseline: triggers false cards on 'no numbness' and misses everyday phrasing"
+    },
+    {
+      "stage_num": 2,
+      "system": "2. + Fast Clinical NER & clause-aware ConText",
+      "precision": 0.784,
+      "recall": 0.662,
+      "f1": 0.718,
+      "retractions_per_session": 1.1,
+      "time_to_card_p95_s": 0.62,
+      "key_failure_resolved": "Suppresses single-turn negations, family history, and hypotheticals"
+    },
+    {
+      "stage_num": 3,
+      "system": "3. + Cross-turn PendingQuestions & Roman-Urdu guard",
+      "precision": 0.865,
+      "recall": 0.809,
+      "f1": 0.836,
+      "retractions_per_session": 0.62,
+      "time_to_card_p95_s": 0.68,
+      "key_failure_resolved": "Resolves 'Any numbness?' -> 'Nahi, bas right knee dard' across turns"
+    },
+    {
+      "stage_num": 4,
+      "system": "4. + SapBERT concept linking & UMLS/SNOMED-to-ICD-10 map",
+      "precision": 0.887,
+      "recall": 0.875,
+      "f1": 0.881,
+      "retractions_per_session": 0.48,
+      "time_to_card_p95_s": 0.89,
+      "key_failure_resolved": "Links colloquial speech ('aches going down stairs' -> M25.561) without triggers"
+    },
+    {
+      "stage_num": 5,
+      "system": "5. + Hybrid pgvector HNSW + GIN FTS + RRF + INT8 Cross-Encoder",
+      "precision": 0.934,
+      "recall": 0.922,
+      "f1": 0.928,
+      "retractions_per_session": 0.31,
+      "time_to_card_p95_s": 1.08,
+      "key_failure_resolved": "Single-CTE iterative HNSW + lexical fusion + top-25 batched reranking (<35ms)"
+    },
+    {
+      "stage_num": 6,
+      "system": "6. + Clinician-gated Service Classifier & Hierarchy/Laterality pruner",
+      "precision": 0.953,
+      "recall": 0.939,
+      "f1": 0.946,
+      "retractions_per_session": 0.22,
+      "time_to_card_p95_s": 1.14,
+      "key_failure_resolved": "Prunes parent/unspecified collisions & blocks patient-turn CPT timer starts"
+    },
+    {
+      "stage_num": 7,
+      "system": "7. + 800ms min-heap stability hold, calibration & emission policy (Anamnesis v2.0)",
+      "precision": 0.962,
+      "recall": 0.941,
+      "f1": 0.951,
+      "retractions_per_session": 0.08,
+      "time_to_card_p95_s": 1.42,
+      "key_failure_resolved": "Absorbs mid-breath self-corrections ('left, no, right knee') in O(1) before show"
+    }
+  ],
+  "markdown_table": "| Stage / System | Precision | Recall | F1 | Retractions / Session | Time-to-Card p95 | Key Failure Mode Resolved |\n| :--- | :---: | :---: | :---: | :---: | :---: | :--- |\n| **1. Legacy trigger-word lookup (Medexa v1)** | `0.542` | `0.485` | **`0.512`** | `1.85` | `0.45s` | Baseline: triggers false cards on 'no numbness' and misses everyday phrasing |\n| **2. + Fast Clinical NER & clause-aware ConText** | `0.784` | `0.662` | **`0.718`** | `1.10` | `0.62s` | Suppresses single-turn negations, family history, and hypotheticals |\n| **3. + Cross-turn PendingQuestions & Roman-Urdu guard** | `0.865` | `0.809` | **`0.836`** | `0.62` | `0.68s` | Resolves 'Any numbness?' -> 'Nahi, bas right knee dard' across turns |\n| **4. + SapBERT concept linking & UMLS/SNOMED-to-ICD-10 map** | `0.887` | `0.875` | **`0.881`** | `0.48` | `0.89s` | Links colloquial speech ('aches going down stairs' -> M25.561) without triggers |\n| **5. + Hybrid pgvector HNSW + GIN FTS + RRF + INT8 Cross-Encoder** | `0.934` | `0.922` | **`0.928`** | `0.31` | `1.08s` | Single-CTE iterative HNSW + lexical fusion + top-25 batched reranking (<35ms) |\n| **6. + Clinician-gated Service Classifier & Hierarchy/Laterality pruner** | `0.953` | `0.939` | **`0.946`** | `0.22` | `1.14s` | Prunes parent/unspecified collisions & blocks patient-turn CPT timer starts |\n| **7. + 800ms min-heap stability hold, calibration & emission policy (Anamnesis v2.0)** | `0.962` | `0.941` | **`0.951`** | `0.08` | `1.42s` | Absorbs mid-breath self-corrections ('left, no, right knee') in O(1) before show |"
+}

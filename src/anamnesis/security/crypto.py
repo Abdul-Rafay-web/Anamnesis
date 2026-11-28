@@ -142,3 +142,37 @@ class EnvelopeCipher:
         aad = session_id.bytes + segment_id.bytes
         raw = _open(dek, blob, aad=aad)
         return raw.decode("utf-8")
+
+
+class KeyRotationRing:
+    """Multi-KEK keyring supporting zero-downtime Master KEK rotation.
+
+    Always wraps new DEKs with `primary`, while allowing `unwrap_dek` to fall back
+    across `retired` KEKs until background DEK re-wrapping completes.
+    """
+
+    def __init__(
+        self,
+        primary: EnvelopeCipher,
+        retired: tuple[EnvelopeCipher, ...] | list[EnvelopeCipher] = (),
+    ) -> None:
+        self._primary = primary
+        self._retired = tuple(retired)
+
+    @property
+    def primary(self) -> EnvelopeCipher:
+        return self._primary
+
+    def wrap_dek(self, dek: bytes, *, session_id: UUID) -> bytes:
+        return self._primary.wrap_dek(dek, session_id=session_id)
+
+    def unwrap_dek(self, wrapped_dek: bytes, *, session_id: UUID) -> bytes:
+        try:
+            return self._primary.unwrap_dek(wrapped_dek, session_id=session_id)
+        except CryptoIntegrityError:
+            for old_cipher in self._retired:
+                try:
+                    return old_cipher.unwrap_dek(wrapped_dek, session_id=session_id)
+                except CryptoIntegrityError:
+                    continue
+            raise

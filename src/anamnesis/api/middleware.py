@@ -8,6 +8,7 @@ from typing import Any
 
 from anamnesis.observability.context import bind_correlation_context, sanitize_correlation_id
 from anamnesis.observability.metrics import HTTP_REQUEST_DURATION_SECONDS
+from anamnesis.observability.tracing import trace_span
 
 Scope = dict[str, Any]
 Receive = Callable[[], Awaitable[dict[str, Any]]]
@@ -46,19 +47,29 @@ class RequestContextMiddleware:
 
         raw_headers: list[tuple[bytes, bytes]] = list(scope.get("headers") or [])
         request_id = sanitize_correlation_id(_extract_header(raw_headers, b"x-request-id"))
+        incoming_tp = _extract_header(raw_headers, b"traceparent")
         method = str(scope.get("method") or "UNKNOWN")
         status_code_holder = [500]
         started = time.perf_counter()
 
-        async def send_with_request_id(message: dict[str, Any]) -> None:
-            if message.get("type") == "http.response.start":
-                status_code_holder[0] = int(message.get("status", 200))
-                out_headers = list(message.get("headers") or [])
-                out_headers.append((b"x-request-id", request_id.encode("ascii")))
-                message = {**message, "headers": out_headers}
-            await send(message)
+        with (
+            bind_correlation_context(request_id=request_id),
+            trace_span(
+                f"http.{method.lower()}",
+                incoming_traceparent=incoming_tp,
+                attributes={"request_id": request_id, "method": method},
+            ) as active_span,
+        ):
 
-        with bind_correlation_context(request_id=request_id):
+            async def send_with_request_id(message: dict[str, Any]) -> None:
+                if message.get("type") == "http.response.start":
+                    status_code_holder[0] = int(message.get("status", 200))
+                    out_headers = list(message.get("headers") or [])
+                    out_headers.append((b"x-request-id", request_id.encode("ascii")))
+                    out_headers.append((b"traceparent", active_span.traceparent.encode("ascii")))
+                    message = {**message, "headers": out_headers}
+                await send(message)
+
             try:
                 await self.app(scope, receive, send_with_request_id)
             finally:

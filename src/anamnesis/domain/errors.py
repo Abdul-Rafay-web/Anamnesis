@@ -84,3 +84,11 @@ class IdempotencyConflictError(ConflictError):
 
     error_type = "https://anamnesis.dev/problems/idempotency-conflict"
     title = "Idempotency Conflict"
+
+
+class RateLimitExceededError(AnamnesisError):
+    """Sliding-window rate limit exceeded (HTTP 429 Too Many Requests)."""
+
+    status_code = 429
+    error_type = "https://anamnesis.dev/problems/rate-limit-exceeded"
+    title = "Too Many Requests"

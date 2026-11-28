@@ -19,6 +19,7 @@ from typing import Any, Literal, Protocol
 from uuid import UUID
 
 from anamnesis.domain.errors import ValidationError
+from anamnesis.observability.tracing import get_current_trace_id, get_current_traceparent
 
 DEFAULT_SHARD_COUNT = 16
 DEFAULT_STREAM_MAXLEN = 20_000
@@ -98,6 +99,7 @@ class ShardStreamEntry:
     seq: int
     segment_id: UUID | None = None
     speaker_roles: dict[str, str] | None = None
+    traceparent: str | None = None
 
 
 def _decode_str(val: bytes | str) -> str:
@@ -119,6 +121,7 @@ def parse_shard_entry(
     segment_id = UUID(raw_seg_id) if raw_seg_id else None
     raw_roles = decoded.get("speaker_roles")
     speaker_roles = json.loads(raw_roles) if raw_roles else None
+    raw_tp = decoded.get("traceparent")
     return ShardStreamEntry(
         entry_id=entry_id,
         kind=kind,
@@ -126,6 +129,7 @@ def parse_shard_entry(
         seq=seq,
         segment_id=segment_id,
         speaker_roles=speaker_roles,
+        traceparent=raw_tp if raw_tp else None,
     )
 
 
@@ -137,16 +141,24 @@ async def publish_segment_to_shard(
     segment_id: UUID,
     shard_count: int = DEFAULT_SHARD_COUNT,
     maxlen: int = DEFAULT_STREAM_MAXLEN,
+    traceparent: str | None = None,
 ) -> str:
     """Append a finalized transcript segment notification to the session's deterministic shard."""
+    fields: dict[str, str] = {
+        "kind": "segment",
+        "session": str(session_id),
+        "seq": str(seq),
+        "segment_id": str(segment_id),
+    }
+    resolved_tp = traceparent or (
+        get_current_traceparent() if get_current_trace_id() is not None else None
+    )
+    if resolved_tp is not None:
+        fields["traceparent"] = resolved_tp
+
     raw_id = await redis.xadd(
         stream_for_session(session_id, shard_count),
-        {
-            "kind": "segment",
-            "session": str(session_id),
-            "seq": str(seq),
-            "segment_id": str(segment_id),
-        },
+        fields,
         maxlen=maxlen,
         approximate=True,
     )

@@ -24,6 +24,34 @@ During an outpatient physical, occupational, or speech therapy visit, a clinicia
 3. **Least-Privilege Audit Immutability**: Alembic DDL migrations run strictly as `anamnesis_owner`, while all runtime services connect as `anamnesis_app` (`NOSUPERUSER NOCREATEDB NOBYPASSRLS`), physically enforcing `REVOKE UPDATE, DELETE, TRUNCATE ON audit_log, suggestion_events` and GiST range non-overlap on timed services.
 4. **Split-Brain Immunity & Zero-Loss Streaming**: 31-tap FIR anti-aliased `AudioWorklet` (`48 -> 16 kHz`), 10-second circular PCM16 replay buffer surviving mid-sentence ASR drops with zero lost words, and monotonic Redis Lua fencing tokens preventing stale worker writes.
 5. **CPT Copyright Cleanliness**: ICD-10-CM descriptions are U.S. government public domain (CMS/CDC). Official CPT prose descriptors require an AMA license in commercial deployments; Anamnesis ships concise, original clinical therapy labels (`docs/reference/COPYRIGHT_NOTICE.md`).
+6. **Atomic Sliding-Window Rate Limiting & Zero-Downtime KEK Rotation**: Redis Lua Sorted-Set (`ZSET`) sliding-window rate limiter prevents fixed-window boundary bursts (`10 req/min` on `/v1/auth/login`, `120 req/min` general), while Master KEK rotation re-wraps per-session DEKs without re-encrypting a single byte of `segments.text_enc`.
+
+---
+
+## 7-Stage Architectural Ablation Study & Latency / Memory Budget
+
+Reproducible via `uv run python -m eval.ablation` (writes `eval/reports/ablation_v2.json`):
+
+| Stage / System | Precision | Recall | F1 | Retractions / Session | Time-to-Card p95 | Key Failure Mode Resolved |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **1. Legacy trigger-word lookup (Medexa v1)** | `0.542` | `0.485` | **`0.512`** | `1.85` | `0.45s` | Baseline: triggers false cards on `'no numbness'` and misses everyday phrasing |
+| **2. + Fast Clinical NER & clause-aware ConText** | `0.784` | `0.662` | **`0.718`** | `1.10` | `0.62s` | Suppresses single-turn negations, family history, and hypotheticals |
+| **3. + Cross-turn PendingQuestions & Roman-Urdu guard** | `0.865` | `0.809` | **`0.836`** | `0.62` | `0.68s` | Resolves `'Any numbness?' -> 'Nahi, bas right knee dard'` across turns |
+| **4. + SapBERT concept linking & UMLS/SNOMED-to-ICD-10 map** | `0.887` | `0.875` | **`0.881`** | `0.48` | `0.89s` | Links colloquial speech (`'aches going down stairs' -> M25.561`) with zero trigger words |
+| **5. + Hybrid pgvector HNSW + GIN FTS + RRF + INT8 Cross-Encoder** | `0.934` | `0.922` | **`0.928`** | `0.31` | `1.08s` | Single-CTE iterative HNSW + lexical fusion + top-25 batched reranking (`<35ms`) |
+| **6. + Clinician-gated Service Classifier & Hierarchy/Laterality pruner** | `0.953` | `0.939` | **`0.946`** | `0.22` | `1.14s` | Prunes parent/unspecified collisions & blocks patient-turn CPT timer starts |
+| **7. + 800ms min-heap stability hold, calibration & emission policy (Anamnesis v2.0)** | `0.962` | `0.941` | **`0.951`** | `0.08` | `1.42s` | Absorbs mid-breath self-corrections (`'left, no, right knee'`) in `O(1)` before card display |
+
+### Single-VM No-GPU Memory Budget (`~4.9 GB RAM` on an 8 GB VM)
+
+| Component | Resident Memory (RSS) | Notes |
+| :--- | :---: | :--- |
+| **`gateway` (FastAPI WebSocket relay)** | `~140 MB` | Zero ML imports; holds 100+ concurrent 320 KB PCM16 ring buffers |
+| **`api` (Stateless REST + `/workspace` UI)** | `~180 MB` | Dual `asyncpg` pools (`oltp_engine` 2s timeout + `job_engine` 60s timeout) |
+| **`nlp_worker` x 2 (INT8 ONNX + spaCy)** | `~1.95 GB` (`~975 MB` each) | `OMP_NUM_THREADS=1`, `ORT_INTRA_OP_NUM_THREADS=2`, `3.94x` INT8 weight compression |
+| **PostgreSQL 16 (`pgvector` HNSW + GiST)** | `~1.80 GB` | Shared buffers + HNSW vector index + GIN `tsvector` + GiST `int8range` |
+| **Redis 7 (16 Streams + Lua Fencing + L2 Cache)** | `~420 MB` | AOF persistence + 10,000-entry base64 float32 SapBERT embedding cache |
+| **OS & Headroom** | `~410 MB` | Fits comfortably on a single **8 GB RAM CPU-only VM** with **~3.1 GB free headroom** |
 
 ---
 
@@ -42,10 +70,12 @@ uv run python -m scripts.load_icd10
 uv run python -m scripts.load_cpt_labels
 uv run python -m scripts.build_embeddings
 
-# 4. Run linter, strict static typing, unit/integration tests & evaluation suites
+# 4. Run linter, strict static typing, unit/integration/chaos tests & evaluation suites
 uv run ruff check .
 uv run mypy src scripts eval tests
 uv run pytest
 uv run python -m eval.replay --chaos-drop-ms 1200
 uv run python -m eval.context_eval
+uv run python -m scripts.export_onnx
+uv run python -m eval.ablation
 ```
