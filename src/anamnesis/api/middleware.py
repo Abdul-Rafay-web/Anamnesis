@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from anamnesis.observability.context import bind_correlation_context, sanitize_correlation_id
 from anamnesis.observability.metrics import HTTP_REQUEST_DURATION_SECONDS
@@ -80,3 +81,46 @@ class RequestContextMiddleware:
                     route=route_label,
                     status_code=str(status_code_holder[0]),
                 ).observe(elapsed)
+
+
+class VercelRewritePathMiddleware:
+    """Restore original request paths rewritten to /api/index?__vpath=... on Vercel."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope.get("type") == "http":
+            raw_qs = bytes(scope.get("query_string") or b"").decode("latin-1")
+            restored_path: str | None = None
+            cleaned_qs_bytes: bytes | None = None
+
+            if "__vpath=" in raw_qs:
+                pairs = parse_qsl(raw_qs, keep_blank_values=True)
+                kept: list[tuple[str, str]] = []
+                for key, val in pairs:
+                    if key == "__vpath":
+                        restored_path = "/" + val.lstrip("/")
+                    else:
+                        kept.append((key, val))
+                cleaned_qs_bytes = urlencode(kept, doseq=True).encode("latin-1")
+            elif scope.get("path") in {"/api/index", "/api/index.py"}:
+                raw_headers: list[tuple[bytes, bytes]] = list(scope.get("headers") or [])
+                for hdr in (b"x-forwarded-uri", b"x-original-url", b"x-matched-path"):
+                    candidate = _extract_header(raw_headers, hdr)
+                    if candidate and not candidate.startswith("/api/index"):
+                        parsed = urlsplit(candidate)
+                        restored_path = "/" + parsed.path.lstrip("/")
+                        break
+
+            if restored_path is not None:
+                updated_scope = {
+                    **scope,
+                    "path": restored_path,
+                    "raw_path": restored_path.encode("utf-8"),
+                }
+                if cleaned_qs_bytes is not None:
+                    updated_scope["query_string"] = cleaned_qs_bytes
+                scope = updated_scope
+
+        await self.app(scope, receive, send)

@@ -14,12 +14,12 @@ from typing import Any
 import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from anamnesis import __version__
-from anamnesis.api.middleware import RequestContextMiddleware
+from anamnesis.api.middleware import RequestContextMiddleware, VercelRewritePathMiddleware
 from anamnesis.api.problem import register_problem_handlers
 from anamnesis.api.routers import (
     auth,
@@ -173,6 +173,7 @@ def create_app(
         allow_headers=["*"],
     )
     app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(VercelRewritePathMiddleware)
     register_problem_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)
@@ -184,8 +185,21 @@ def create_app(
     app.include_router(codes.router)
     app.include_router(gateway_server.router)
 
-    candidate_web = Path(__file__).resolve().parents[2] / "web"
-    web_root = candidate_web if candidate_web.exists() else (Path.cwd() / "web")
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def favicon_no_content() -> Response:
+        return Response(status_code=204)
+
+    here = Path(__file__).resolve()
+    web_candidates = [
+        here.parents[2] / "web",
+        Path("/var/task/web"),
+        Path.cwd() / "web",
+        *(ancestor / "web" for ancestor in here.parents),
+    ]
+    web_root = next(
+        (cand for cand in web_candidates if (cand / "landing.html").exists()),
+        web_candidates[0],
+    )
     if web_root.exists():
         app.mount("/web", StaticFiles(directory=str(web_root)), name="web")
 
