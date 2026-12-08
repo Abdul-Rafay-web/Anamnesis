@@ -1,0 +1,7 @@
+{
+  "catalog_codes": 562,
+  "train_examples": 4998,
+  "val_examples": 1176,
+  "test_examples": 1202,
+  "curated_test_examples": 78
+}

@@ -33,6 +33,9 @@ docs/Anamnesis_Low_Level_Design_v2.html
 # Legacy prototype export containing verbatim AMA CPT prose (never publish)
 docs/reference/medexa-fe-cpt-icd10-codes.txt
 
+# Local fine-tuning model checkpoints (binary weights stay out of git)
+training/checkpoints/
+
 # OS & editor noise
 .DS_Store
 Thumbs.db
