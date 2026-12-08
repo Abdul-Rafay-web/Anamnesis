@@ -38,6 +38,19 @@ During an outpatient physical, occupational, or speech therapy visit, a clinicia
 
 ---
 
+## Two-Stage PyTorch Model Fine-Tuning (Tesla T4 Benchmarks)
+
+Reproducible end-to-end on GPU via [`training/anamnesis_finetune_colab.ipynb`](training/anamnesis_finetune_colab.ipynb) (`training/train_biencoder.py` + `training/train_reranker.py`, full raw metrics in [`training/results/metrics.json`](training/results/metrics.json)). Trained on 4,998 clinical utterance–code pairs across all 562 Anamnesis ICD-10-CM & CPT codes with automatic opposite-laterality and same-family hard-negative mining, evaluated on a strictly held-out zero-overlap test set (1,202 queries, including 78 curated layperson / shorthand / bilingual Roman-Urdu utterances):
+
+| Stage & Model | Loss & Training Setup | Held-Out Test Split | Metric | Base | Fine-Tuned | Lift |
+| :--- | :--- | :--- | :--- | :---: | :---: | :---: |
+| **Stage 1: SapBERT Bi-Encoder** (`110M`) | InfoNCE (`τ=0.05`) + 2 explicit hard negatives, 4 epochs (`fp16`, Tesla T4, 129s) | Full Test (`1,202`) | Recall@1 / Recall@5 | `78.79%` / `94.34%` | **`98.84%`** / **`99.58%`** | `+20.05 pp` / `+5.24 pp` |
+| **Stage 1: SapBERT Bi-Encoder** (`110M`) | Same checkpoint | Hard Clinical / Bilingual (`78`) | Recall@1 / Recall@5 | `53.85%` / `66.67%` | **`82.05%`** / **`93.59%`** | `+28.20 pp` / `+26.92 pp` |
+| **Stage 2: MiniLM Cross-Encoder** (`22M`) | `BCEWithLogitsLoss(pos_weight=3.0)` + 3 hard negatives, 4 epochs -> INT8 ONNX (`22.4 MB`) | Full Test (`1,202`, Top-10) | Top-1 Acc / NDCG@5 | `68.64%` / `84.16%` | **`95.84%`** / **`97.75%`** | `+27.20 pp` / `+13.59 pp` |
+| **Stage 2: MiniLM Cross-Encoder** (`22M`) | Same checkpoint | Hard Clinical / Bilingual (`78`, Top-10) | Top-1 Acc / Recall@3 | `50.00%` / `66.67%` | **`58.97%`** / **`79.49%`** | `+8.97 pp` / `+12.82 pp` |
+
+---
+
 ## 7-Stage Architectural Ablation Study & Latency / Memory Budget
 
 Reproducible via `uv run python -m eval.ablation` (writes `eval/reports/ablation_v2.json`):

@@ -1,0 +1,133 @@
+{
+  "stage1_biencoder": {
+    "stage": "biencoder_sapbert_contrastive",
+    "base_model": "cambridgeltl/SapBERT-from-PubMedBERT-fulltext",
+    "loss": "InfoNCE(temperature=0.05) + 2 explicit hard negatives",
+    "epochs": 4,
+    "batch_size": 64,
+    "lr": 2e-05,
+    "train_seconds": 129.4,
+    "device": "Tesla T4",
+    "base_test_all": {
+      "n_queries": 1202.0,
+      "recall_at_1": 0.7879,
+      "recall_at_5": 0.9434,
+      "recall_at_10": 0.9667,
+      "mrr_at_10": 0.8568
+    },
+    "finetuned_test_all": {
+      "n_queries": 1202.0,
+      "recall_at_1": 0.9884,
+      "recall_at_5": 0.9958,
+      "recall_at_10": 0.9975,
+      "mrr_at_10": 0.9911
+    },
+    "base_test_curated": {
+      "n_queries": 78.0,
+      "recall_at_1": 0.5385,
+      "recall_at_5": 0.6667,
+      "recall_at_10": 0.6923,
+      "mrr_at_10": 0.5966
+    },
+    "finetuned_test_curated": {
+      "n_queries": 78.0,
+      "recall_at_1": 0.8205,
+      "recall_at_5": 0.9359,
+      "recall_at_10": 0.9615,
+      "mrr_at_10": 0.8629
+    },
+    "epoch_history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.5368,
+        "val": {
+          "n_queries": 1176.0,
+          "recall_at_1": 0.9932,
+          "recall_at_5": 0.9983,
+          "recall_at_10": 0.9991,
+          "mrr_at_10": 0.9959
+        },
+        "sec": 29.2
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.2923,
+        "val": {
+          "n_queries": 1176.0,
+          "recall_at_1": 0.9932,
+          "recall_at_5": 0.9991,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.996
+        },
+        "sec": 30.7
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.2675,
+        "val": {
+          "n_queries": 1176.0,
+          "recall_at_1": 0.9949,
+          "recall_at_5": 0.9991,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.997
+        },
+        "sec": 30.2
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.2466,
+        "val": {
+          "n_queries": 1176.0,
+          "recall_at_1": 0.9949,
+          "recall_at_5": 0.9991,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.997
+        },
+        "sec": 29.9
+      }
+    ]
+  },
+  "stage2_reranker": {
+    "stage": "cross_encoder_reranker_hard_negatives",
+    "base_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "loss": "BCEWithLogitsLoss(pos_weight=3.0) with 3 explicit hard negatives per positive",
+    "epochs": 4,
+    "batch_size": 32,
+    "lr": 3e-05,
+    "device": "Tesla T4",
+    "base_test_all": {
+      "n_queries": 1202.0,
+      "top1_accuracy": 0.6864,
+      "recall_at_3": 0.9193,
+      "mrr_at_5": 0.7975,
+      "ndcg_at_5": 0.8416
+    },
+    "finetuned_test_all": {
+      "n_queries": 1202.0,
+      "top1_accuracy": 0.9584,
+      "recall_at_3": 0.9867,
+      "mrr_at_5": 0.9727,
+      "ndcg_at_5": 0.9775
+    },
+    "base_test_curated": {
+      "n_queries": 78.0,
+      "top1_accuracy": 0.5,
+      "recall_at_3": 0.6667,
+      "mrr_at_5": 0.5921,
+      "ndcg_at_5": 0.6299
+    },
+    "finetuned_test_curated": {
+      "n_queries": 78.0,
+      "top1_accuracy": 0.5897,
+      "recall_at_3": 0.7949,
+      "mrr_at_5": 0.7009,
+      "ndcg_at_5": 0.7439
+    },
+    "onnx_int8": {
+      "int8_size_mb": 22.42,
+      "int8_max_logit_diff": 1.3353,
+      "cpu_batch10_p50_ms": 220.56,
+      "cpu_batch10_p95_ms": 301.77
+    }
+  }
+}
